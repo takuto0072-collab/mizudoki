@@ -519,18 +519,10 @@ button{cursor:pointer;-webkit-tap-highlight-color:transparent;background:none;bo
 /* ===== v22：起動直後に下のタブが出ない対策。上の帯と同じく本体の箱の中に置き、高さは実際の画面に合わせる ===== */
 body{margin:0;bottom:auto;height:var(--app-h,100%)}
 .tabbar{position:absolute}
-/* 下のタブ：iPhoneのLiquid Glassにならい、浮いたガラスのカプセル。選んだ色は一つの雫がタブの間をニュっと伸びて移る */
-.tabbar{background:none;pointer-events:none;padding:0 max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 8px) max(16px,env(safe-area-inset-left,0px))}
-.tabbar .in{pointer-events:auto;height:64px;max-width:400px;border-radius:32px;
-  background:color-mix(in srgb,var(--md-sys-color-surface-container) 72%,transparent);
-  -webkit-backdrop-filter:blur(18px) saturate(1.8);backdrop-filter:blur(18px) saturate(1.8);
-  box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 55%,transparent),inset 0 0 0 1px color-mix(in srgb,var(--md-sys-color-outline-variant) 55%,transparent),0 8px 24px -8px rgba(0,0,0,.22),0 2px 6px -2px rgba(0,0,0,.12)}
+/* 下のタブ：見た目は元のまま（MD3の帯と丸い選択色）。選択色だけは一つの丸がタブの間をニュっと移る */
 .tabbar button::before{display:none}
-.tabbar button{z-index:1;gap:2px;-webkit-tap-highlight-color:transparent}
-.tabbar svg{margin-top:0}
-.tabbar .pill{display:block;position:absolute;left:0;top:6px;height:52px;width:0;border-radius:26px;transform-origin:50% 50%;will-change:transform;
-  background:linear-gradient(180deg,color-mix(in srgb,var(--md-sys-color-secondary-container) 88%,var(--md-sys-color-on-surface) 6%),var(--md-sys-color-secondary-container));
-  box-shadow:inset 0 1px 0 color-mix(in srgb,#fff 60%,transparent),inset 0 -1px 2px color-mix(in srgb,var(--md-sys-color-on-secondary-container) 10%,transparent),0 1px 3px rgba(0,0,0,.08)}
+.tabbar button{z-index:1}
+.tabbar .pill{display:block;position:absolute;left:0;top:12px;width:56px;height:32px;border-radius:var(--md-sys-shape-corner-full);background:var(--md-sys-color-secondary-container);transform-origin:50% 50%;will-change:transform}
 </style>
 
 <header id="topbar">
@@ -1205,7 +1197,7 @@ function toast(t,undo){clearTimeout(toastT);let el=$('.toast');if(!el){el=docume
 let pillX=null,pillAnim=null;
 function pillTo(i,still){
   const pi=$('#tabPill'),inn=pi&&pi.parentElement;if(!pi||!inn||i<0)return;
-  const cw=inn.clientWidth/3,w=Math.min(cw-8,104),x=i*cw+(cw-w)/2;pi.style.width=w+'px';
+  const cw=inn.clientWidth/3,w=56,x=i*cw+(cw-w)/2;
   const from=pillX;pillX=x;const end=`translateX(${x}px) scale(1,1)`;
   if(pillAnim){pillAnim.cancel();pillAnim=null}
   pi.style.transform=end;
@@ -1213,11 +1205,10 @@ function pillTo(i,still){
   // 雫のように：出だしで進む向きへ伸びて少し膨らみ、行き過ぎてから縮んで落ち着く
   const d=x-from,dir=Math.sign(d),n=Math.abs(d)/cw;
   pillAnim=pi.animate([
-    {transform:`translateX(${from}px) scale(1,1)`,easing:'cubic-bezier(.3,0,.4,1)'},
-    {transform:`translateX(${from+d*.5}px) scale(${1+.32*Math.min(n,2)},.84)`,offset:.42,easing:'cubic-bezier(.2,0,.2,1)'},
-    {transform:`translateX(${x+dir*6}px) scale(.9,1.1)`,offset:.68,easing:'ease-in-out'},
-    {transform:`translateX(${x-dir*2}px) scale(1.04,.96)`,offset:.84,easing:'ease-in-out'},
-    {transform:end}],{duration:560});
+    {transform:`translateX(${from}px) scale(1,1)`,easing:'cubic-bezier(.4,0,.6,1)'},
+    {transform:`translateX(${from+d*.55}px) scale(${1+.45*Math.min(n,2)},.9)`,offset:.4,easing:'cubic-bezier(.2,0,.2,1)'},
+    {transform:`translateX(${x+dir*3}px) scale(.94,1.06)`,offset:.75,easing:'ease-out'},
+    {transform:end}],{duration:300});
   pillAnim.onfinish=()=>{pillAnim=null};
 }
 addEventListener('resize',()=>{const i=['home','cal','set'].indexOf(view);pillX=null;pillTo(i,true)});
