@@ -1,0 +1,1551 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="みずどき">
+<meta name="description" content="多肉・塊根の水やりと液肥の日を、天気で前後させて教えるアプリ">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>img{max-width:100%}[hidden]{display:none!important}.setcard small a{color:var(--md-sys-color-primary)}</style>
+<title>みずどき</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;600&display=swap" rel="stylesheet">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: Material 3（Expressive）。地は surface、カードは影でなく色の濃さ（surface-container）で重なりを表す。
+   一覧はつながったリスト（間2px・端だけ大きな角丸）、株の写真はクッキー型、残り日数は波打つ円の進捗。
+   色は md-sys トークン：選んだ色（primary）から面の色を少しずつ混ぜて作る */
+:root{
+  /* --- 選んだ色（空＝標準） --- */
+  --md-sys-color-primary:#0B57D0; --md-sys-color-on-primary:#FFFFFF;
+  --md-sys-color-primary-container:#D3E3FD; --md-sys-color-on-primary-container:#041E49;
+  --md-sys-color-secondary-container:#C2E7FF; --md-sys-color-on-secondary-container:#001D35;
+  --md-sys-color-tertiary:#146C2E; --md-sys-color-tertiary-container:#C4EED0; --md-sys-color-on-tertiary-container:#072711;
+  --md-sys-color-inverse-primary:#A8C7FA;
+  /* --- 面と文字（選んだ色をうっすら混ぜる＝トーンで高さを表す） --- */
+  --md-sys-color-surface:color-mix(in srgb,var(--md-sys-color-primary) 3%,#FDFDFE);
+  --md-sys-color-surface-container-lowest:#FFFFFF;
+  --md-sys-color-surface-container-low:color-mix(in srgb,var(--md-sys-color-primary) 5%,#F7F8FA);
+  --md-sys-color-surface-container:color-mix(in srgb,var(--md-sys-color-primary) 7%,#F1F2F5);
+  --md-sys-color-surface-container-high:color-mix(in srgb,var(--md-sys-color-primary) 9%,#EBECEF);
+  --md-sys-color-surface-container-highest:color-mix(in srgb,var(--md-sys-color-primary) 11%,#E5E6EA);
+  --md-sys-color-on-surface:#1B1C1F; --md-sys-color-on-surface-variant:#45474D;
+  --md-sys-color-outline:#75777E; --md-sys-color-outline-variant:#C5C6CD;
+  --md-sys-color-inverse-surface:#2F3034; --md-sys-color-inverse-on-surface:#F1F0F4;
+  --md-sys-color-error:#B3261E; --md-sys-color-error-container:#F9DEDC; --md-sys-color-on-error-container:#410E0B;
+  /* 独自色（水・液肥）。MD3の custom color として container とペアで使う */
+  --md-custom-water:#006A6A; --md-custom-water-container:#C9F0EF; --md-custom-on-water-container:#002020;
+  --md-custom-fert:#7A5900; --md-custom-fert-container:#FFDF9E; --md-custom-on-fert-container:#261A00;
+
+  /* 形・書体・動き */
+  --md-sys-shape-corner-extra-small:4px; --md-sys-shape-corner-small:8px; --md-sys-shape-corner-medium:12px;
+  --md-sys-shape-corner-large:16px; --md-sys-shape-corner-large-increased:20px; --md-sys-shape-corner-extra-large:28px;
+  --md-sys-shape-corner-extra-large-increased:32px; --md-sys-shape-corner-full:9999px;
+  --md-ref-typeface:"Google Sans Flex","Noto Sans JP","Hiragino Sans","Hiragino Kaku Gothic ProN",system-ui,sans-serif;
+  --md-sys-motion-emphasized:cubic-bezier(.2,0,0,1); --md-sys-motion-emphasized-decelerate:cubic-bezier(.05,.7,.1,1); --md-sys-motion-emphasized-accelerate:cubic-bezier(.3,0,.8,.15);
+  --spring:cubic-bezier(.34,1.56,.64,1); --spring-soft:cubic-bezier(.22,1.2,.36,1);
+
+  /* 既存の部品が使う名前 → MD3 トークン */
+  --bg:var(--md-sys-color-surface); --paper:var(--md-sys-color-surface-container-low); --ink:var(--md-sys-color-on-surface);
+  --muted:var(--md-sys-color-on-surface-variant); --faint:var(--md-sys-color-outline); --line:var(--md-sys-color-outline-variant);
+  --soft:var(--md-sys-color-surface-container-highest);
+  --pri:var(--md-sys-color-primary); --on-pri:var(--md-sys-color-on-primary);
+  --pri-soft:var(--md-sys-color-secondary-container); --pri-ink:var(--md-sys-color-on-secondary-container);
+  --accent:var(--md-sys-color-error); --accent-soft:var(--md-sys-color-error-container);
+  --water:var(--md-custom-water); --water-soft:var(--md-custom-water-container);
+  --fert:var(--md-custom-fert); --fert-soft:var(--md-custom-fert-container);
+  --shadow:none; --f:var(--md-ref-typeface);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --md-sys-color-primary:#A8C7FA; --md-sys-color-on-primary:#062E6F;
+  --md-sys-color-primary-container:#0842A0; --md-sys-color-on-primary-container:#D3E3FD;
+  --md-sys-color-secondary-container:#004A77; --md-sys-color-on-secondary-container:#C2E7FF;
+  --md-sys-color-tertiary:#6DD58C; --md-sys-color-tertiary-container:#0F5223; --md-sys-color-on-tertiary-container:#C4EED0;
+  --md-sys-color-inverse-primary:#0B57D0;
+  --md-sys-color-surface:color-mix(in srgb,var(--md-sys-color-primary) 4%,#121316);
+  --md-sys-color-surface-container-lowest:#0D0E11;
+  --md-sys-color-surface-container-low:color-mix(in srgb,var(--md-sys-color-primary) 5%,#1A1B1F);
+  --md-sys-color-surface-container:color-mix(in srgb,var(--md-sys-color-primary) 6%,#1E1F23);
+  --md-sys-color-surface-container-high:color-mix(in srgb,var(--md-sys-color-primary) 7%,#292A2D);
+  --md-sys-color-surface-container-highest:color-mix(in srgb,var(--md-sys-color-primary) 8%,#333438);
+  --md-sys-color-on-surface:#E3E2E6; --md-sys-color-on-surface-variant:#C5C6CD;
+  --md-sys-color-outline:#8F9098; --md-sys-color-outline-variant:#45474D;
+  --md-sys-color-inverse-surface:#E3E2E6; --md-sys-color-inverse-on-surface:#2F3034;
+  --md-sys-color-error:#F2B8B5; --md-sys-color-error-container:#8C1D18; --md-sys-color-on-error-container:#F9DEDC;
+  --md-custom-water:#4CDADA; --md-custom-water-container:#004F4F; --md-custom-on-water-container:#C9F0EF;
+  --md-custom-fert:#F3BF48; --md-custom-fert-container:#5C4300; --md-custom-on-fert-container:#FFDF9E;
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --md-sys-color-primary:#A8C7FA; --md-sys-color-on-primary:#062E6F;
+  --md-sys-color-primary-container:#0842A0; --md-sys-color-on-primary-container:#D3E3FD;
+  --md-sys-color-secondary-container:#004A77; --md-sys-color-on-secondary-container:#C2E7FF;
+  --md-sys-color-tertiary:#6DD58C; --md-sys-color-tertiary-container:#0F5223; --md-sys-color-on-tertiary-container:#C4EED0;
+  --md-sys-color-inverse-primary:#0B57D0;
+  --md-sys-color-surface:color-mix(in srgb,var(--md-sys-color-primary) 4%,#121316);
+  --md-sys-color-surface-container-lowest:#0D0E11;
+  --md-sys-color-surface-container-low:color-mix(in srgb,var(--md-sys-color-primary) 5%,#1A1B1F);
+  --md-sys-color-surface-container:color-mix(in srgb,var(--md-sys-color-primary) 6%,#1E1F23);
+  --md-sys-color-surface-container-high:color-mix(in srgb,var(--md-sys-color-primary) 7%,#292A2D);
+  --md-sys-color-surface-container-highest:color-mix(in srgb,var(--md-sys-color-primary) 8%,#333438);
+  --md-sys-color-on-surface:#E3E2E6; --md-sys-color-on-surface-variant:#C5C6CD;
+  --md-sys-color-outline:#8F9098; --md-sys-color-outline-variant:#45474D;
+  --md-sys-color-inverse-surface:#E3E2E6; --md-sys-color-inverse-on-surface:#2F3034;
+  --md-sys-color-error:#F2B8B5; --md-sys-color-error-container:#8C1D18; --md-sys-color-on-error-container:#F9DEDC;
+  --md-custom-water:#4CDADA; --md-custom-water-container:#004F4F; --md-custom-on-water-container:#C9F0EF;
+  --md-custom-fert:#F3BF48; --md-custom-fert-container:#5C4300; --md-custom-on-fert-container:#FFDF9E;
+  color-scheme:dark}
+
+/* ===== 色（設定で切り替え）。空は上の標準 ===== */
+:root[data-c="sage"]{--md-sys-color-primary:#2B6A46;--md-sys-color-on-primary:#FFFFFF;--md-sys-color-primary-container:#B0F1C3;--md-sys-color-on-primary-container:#00210F;--md-sys-color-secondary-container:#D0E8D4;--md-sys-color-on-secondary-container:#0B1F13;--md-sys-color-tertiary:#3B6470;--md-sys-color-tertiary-container:#BEE9F7;--md-sys-color-on-tertiary-container:#001F27;--md-sys-color-inverse-primary:#95D5A8}
+:root[data-c="clay"]{--md-sys-color-primary:#9A4523;--md-sys-color-on-primary:#FFFFFF;--md-sys-color-primary-container:#FFDBCF;--md-sys-color-on-primary-container:#380D00;--md-sys-color-secondary-container:#F7DED4;--md-sys-color-on-secondary-container:#2C160D;--md-sys-color-tertiary:#6A5F2F;--md-sys-color-tertiary-container:#F3E3A7;--md-sys-color-on-tertiary-container:#221B00;--md-sys-color-inverse-primary:#FFB59B}
+:root[data-c="lilac"]{--md-sys-color-primary:#6750A4;--md-sys-color-on-primary:#FFFFFF;--md-sys-color-primary-container:#EADDFF;--md-sys-color-on-primary-container:#21005D;--md-sys-color-secondary-container:#E8DEF8;--md-sys-color-on-secondary-container:#1D192B;--md-sys-color-tertiary:#7D5260;--md-sys-color-tertiary-container:#FFD8E4;--md-sys-color-on-tertiary-container:#31111D;--md-sys-color-inverse-primary:#D0BCFF}
+:root[data-c="sakura"]{--md-sys-color-primary:#984061;--md-sys-color-on-primary:#FFFFFF;--md-sys-color-primary-container:#FFD9E2;--md-sys-color-on-primary-container:#3E001D;--md-sys-color-secondary-container:#FADCE3;--md-sys-color-on-secondary-container:#2B151C;--md-sys-color-tertiary:#7C5635;--md-sys-color-tertiary-container:#FFDCC2;--md-sys-color-on-tertiary-container:#2E1500;--md-sys-color-inverse-primary:#FFB0C8}
+:root[data-c="sumi"]{--md-sys-color-primary:#1F1F1F;--md-sys-color-on-primary:#FFFFFF;--md-sys-color-primary-container:#E3E3E3;--md-sys-color-on-primary-container:#1F1F1F;--md-sys-color-secondary-container:#E6E6E6;--md-sys-color-on-secondary-container:#1F1F1F;--md-sys-color-tertiary:#5F6368;--md-sys-color-tertiary-container:#E3E3E3;--md-sys-color-on-tertiary-container:#1F1F1F;--md-sys-color-inverse-primary:#E3E3E3}
+@media (prefers-color-scheme:dark){
+  :root[data-c="sage"]:not([data-theme="light"]){--md-sys-color-primary:#95D5A8;--md-sys-color-on-primary:#00391D;--md-sys-color-primary-container:#0F5130;--md-sys-color-on-primary-container:#B0F1C3;--md-sys-color-secondary-container:#374B3C;--md-sys-color-on-secondary-container:#D0E8D4;--md-sys-color-tertiary:#A2CDDB;--md-sys-color-tertiary-container:#214C57;--md-sys-color-on-tertiary-container:#BEE9F7;--md-sys-color-inverse-primary:#2B6A46}
+  :root[data-c="clay"]:not([data-theme="light"]){--md-sys-color-primary:#FFB59B;--md-sys-color-on-primary:#5B1900;--md-sys-color-primary-container:#7B2E0F;--md-sys-color-on-primary-container:#FFDBCF;--md-sys-color-secondary-container:#5D4036;--md-sys-color-on-secondary-container:#FFDBCF;--md-sys-color-tertiary:#D6C68E;--md-sys-color-tertiary-container:#514719;--md-sys-color-on-tertiary-container:#F3E3A7;--md-sys-color-inverse-primary:#9A4523}
+  :root[data-c="lilac"]:not([data-theme="light"]){--md-sys-color-primary:#D0BCFF;--md-sys-color-on-primary:#381E72;--md-sys-color-primary-container:#4F378B;--md-sys-color-on-primary-container:#EADDFF;--md-sys-color-secondary-container:#4A4458;--md-sys-color-on-secondary-container:#E8DEF8;--md-sys-color-tertiary:#EFB8C8;--md-sys-color-tertiary-container:#633B48;--md-sys-color-on-tertiary-container:#FFD8E4;--md-sys-color-inverse-primary:#6750A4}
+  :root[data-c="sakura"]:not([data-theme="light"]){--md-sys-color-primary:#FFB0C8;--md-sys-color-on-primary:#5E1133;--md-sys-color-primary-container:#7B2949;--md-sys-color-on-primary-container:#FFD9E2;--md-sys-color-secondary-container:#5A3F47;--md-sys-color-on-secondary-container:#FFD9E2;--md-sys-color-tertiary:#EFBD94;--md-sys-color-tertiary-container:#613F20;--md-sys-color-on-tertiary-container:#FFDCC2;--md-sys-color-inverse-primary:#984061}
+  :root[data-c="sumi"]:not([data-theme="light"]){--md-sys-color-primary:#E3E3E3;--md-sys-color-on-primary:#1F1F1F;--md-sys-color-primary-container:#3A3B3D;--md-sys-color-on-primary-container:#E3E3E3;--md-sys-color-secondary-container:#333435;--md-sys-color-on-secondary-container:#E3E3E3;--md-sys-color-tertiary:#C4C7C5;--md-sys-color-tertiary-container:#3A3B3D;--md-sys-color-on-tertiary-container:#E3E3E3;--md-sys-color-inverse-primary:#1F1F1F}
+}
+:root[data-c="sage"][data-theme="dark"]{--md-sys-color-primary:#95D5A8;--md-sys-color-on-primary:#00391D;--md-sys-color-primary-container:#0F5130;--md-sys-color-on-primary-container:#B0F1C3;--md-sys-color-secondary-container:#374B3C;--md-sys-color-on-secondary-container:#D0E8D4;--md-sys-color-tertiary:#A2CDDB;--md-sys-color-tertiary-container:#214C57;--md-sys-color-on-tertiary-container:#BEE9F7;--md-sys-color-inverse-primary:#2B6A46}
+:root[data-c="clay"][data-theme="dark"]{--md-sys-color-primary:#FFB59B;--md-sys-color-on-primary:#5B1900;--md-sys-color-primary-container:#7B2E0F;--md-sys-color-on-primary-container:#FFDBCF;--md-sys-color-secondary-container:#5D4036;--md-sys-color-on-secondary-container:#FFDBCF;--md-sys-color-tertiary:#D6C68E;--md-sys-color-tertiary-container:#514719;--md-sys-color-on-tertiary-container:#F3E3A7;--md-sys-color-inverse-primary:#9A4523}
+:root[data-c="lilac"][data-theme="dark"]{--md-sys-color-primary:#D0BCFF;--md-sys-color-on-primary:#381E72;--md-sys-color-primary-container:#4F378B;--md-sys-color-on-primary-container:#EADDFF;--md-sys-color-secondary-container:#4A4458;--md-sys-color-on-secondary-container:#E8DEF8;--md-sys-color-tertiary:#EFB8C8;--md-sys-color-tertiary-container:#633B48;--md-sys-color-on-tertiary-container:#FFD8E4;--md-sys-color-inverse-primary:#6750A4}
+:root[data-c="sakura"][data-theme="dark"]{--md-sys-color-primary:#FFB0C8;--md-sys-color-on-primary:#5E1133;--md-sys-color-primary-container:#7B2949;--md-sys-color-on-primary-container:#FFD9E2;--md-sys-color-secondary-container:#5A3F47;--md-sys-color-on-secondary-container:#FFD9E2;--md-sys-color-tertiary:#EFBD94;--md-sys-color-tertiary-container:#613F20;--md-sys-color-on-tertiary-container:#FFDCC2;--md-sys-color-inverse-primary:#984061}
+:root[data-c="sumi"][data-theme="dark"]{--md-sys-color-primary:#E3E3E3;--md-sys-color-on-primary:#1F1F1F;--md-sys-color-primary-container:#3A3B3D;--md-sys-color-on-primary-container:#E3E3E3;--md-sys-color-secondary-container:#333435;--md-sys-color-on-secondary-container:#E3E3E3;--md-sys-color-tertiary:#C4C7C5;--md-sys-color-tertiary-container:#3A3B3D;--md-sys-color-on-tertiary-container:#E3E3E3;--md-sys-color-inverse-primary:#1F1F1F}
+
+*{box-sizing:border-box}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{position:fixed;inset:0;width:100%;background:var(--bg);color:var(--ink);font-family:var(--f);font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased;letter-spacing:.01em;font-feature-settings:"palt"}
+button,input,select{font:inherit;color:inherit;letter-spacing:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent;background:none;border:0;padding:0;-webkit-user-select:none;user-select:none}
+:focus-visible{outline:3px solid var(--md-sys-color-primary);outline-offset:2px}
+#scroller>.wrap{min-height:calc(100% + 1px)}
+#scroller{position:absolute;inset:calc(64px + env(safe-area-inset-top,0px)) 0 0 0;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y}
+.wrap{max-width:560px;overflow-x:clip;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:4px calc(88px + env(safe-area-inset-bottom,0px))}
+.acc{color:var(--accent)}
+
+/* ===== 押したときの弾み・形の変化（Expressive） ===== */
+.pz{transition:transform .6s var(--spring),border-radius .5s var(--spring);will-change:transform}
+.pz.pressed{transform:scale(.95);transition:transform .14s cubic-bezier(.3,0,.5,1),border-radius .2s var(--md-sys-motion-emphasized)}
+.btn.pz.pressed,.chips button.pz.pressed,.plus.pz.pressed{border-radius:var(--md-sys-shape-corner-medium)}
+.row.pz.pressed{transform:scale(.98)}
+@keyframes jelly{0%{transform:scale(1)}22%{transform:scale(1.04,.95)}42%{transform:scale(.97,1.04)}62%{transform:scale(1.01,.99)}100%{transform:scale(1)}}
+.jelly{animation:jelly .62s ease-out}
+@keyframes pop{from{transform:scale(.6);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes rise{from{transform:translateY(14px);opacity:0}to{transform:none;opacity:1}}
+@keyframes drop{0%{transform:translate(-50%,-50%) scale(0);opacity:.5}100%{transform:translate(-50%,-50%) scale(1);opacity:0}}
+.ripple{position:absolute;width:220%;aspect-ratio:1;border-radius:50%;background:currentColor;pointer-events:none;animation:drop .6s ease-out forwards}
+
+/* ===== 上のバー（top app bar） ===== */
+#topbar{position:absolute;top:0;left:0;right:0;z-index:9;height:calc(64px + env(safe-area-inset-top,0px));padding:env(safe-area-inset-top,0px) max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));display:flex;align-items:center;justify-content:space-between;background:var(--bg);transition:background-color .3s linear}
+@media (min-width:592px){#topbar{padding-inline:calc(50% - 264px)}}
+.brand{font-size:22px;line-height:28px;font-weight:500;letter-spacing:0;display:inline-flex;align-items:center;gap:10px}
+.brand .mark{width:28px;height:28px;flex:none}
+.hdr-r{display:flex;align-items:center;gap:12px}
+.date{font-size:12px;line-height:16px;font-weight:500;color:var(--muted);font-variant-numeric:tabular-nums;letter-spacing:.5px}
+.plus{width:48px;height:48px;border-radius:var(--md-sys-shape-corner-large);background:var(--md-sys-color-primary-container);color:var(--md-sys-color-on-primary-container);display:grid;place-items:center}
+.plus svg{width:22px;height:22px}
+
+/* ===== 大きな数字 ===== */
+.hero{padding:8px 4px 20px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.hero .big{display:inline-block;font-size:68px;line-height:.9;font-weight:500;color:var(--pri);letter-spacing:-.03em;font-variant-numeric:tabular-nums;transform-origin:10% 90%;animation:pop .75s var(--spring) both}
+.hero .big small{font-size:16px;font-weight:500;color:var(--ink);letter-spacing:.01em;margin-left:8px}
+.hero .cap{margin:0 0 4px;text-align:right;font-size:14px;line-height:20px;color:var(--muted);letter-spacing:.25px;animation:rise .6s var(--spring-soft) .08s both}
+.hero .cap b{color:var(--ink);font-weight:500}
+.label{font-size:14px;line-height:20px;letter-spacing:.1px;color:var(--md-sys-color-primary);margin:0 8px 8px;font-weight:500}
+
+/* ===== 株の一覧：つながったリスト（Expressive list） ===== */
+.list{display:grid;gap:2px;margin-bottom:24px}
+.row{background:var(--md-sys-color-surface-container);display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:14px;align-items:center;padding:12px 14px 12px 12px;border-radius:var(--md-sys-shape-corner-extra-small);animation:rise .55s var(--spring-soft) both;transition:border-radius .5s var(--spring),transform .6s var(--spring)}
+.list .row:first-child{border-top-left-radius:var(--md-sys-shape-corner-extra-large);border-top-right-radius:var(--md-sys-shape-corner-extra-large)}
+.list .row:last-child{border-bottom-left-radius:var(--md-sys-shape-corner-extra-large);border-bottom-right-radius:var(--md-sys-shape-corner-extra-large)}
+.list .row:nth-child(2){animation-delay:.04s}.list .row:nth-child(3){animation-delay:.08s}.list .row:nth-child(4){animation-delay:.12s}.list .row:nth-child(n+5){animation-delay:.16s}
+.thumb{width:48px;height:48px;overflow:hidden;display:grid;place-items:center;background:var(--md-sys-color-primary-container);color:var(--md-sys-color-on-primary-container);font-size:17px;font-weight:500;clip-path:var(--shape-cookie,circle(50%));transition:clip-path .7s var(--spring-soft),transform .7s var(--spring-soft)}
+.row:hover .thumb{transform:rotate(20deg)}
+.row:hover .thumb img{transform:rotate(-20deg) scale(1.15)}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block;transform:scale(1.12);transition:transform .7s var(--spring-soft)}
+.info{min-width:0;text-align:left}
+.pname{font-size:16px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:24px;letter-spacing:.15px}
+.psp{font-size:12px;line-height:16px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.25px;margin-top:1px}
+.tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.tag{font-size:11px;font-weight:500;height:22px;padding:0 8px;border-radius:var(--md-sys-shape-corner-small);background:var(--md-sys-color-surface-container-highest);color:var(--muted);white-space:nowrap;line-height:22px;letter-spacing:.3px}
+.tag.late{background:var(--md-sys-color-error-container);color:var(--md-sys-color-on-error-container)}
+.tag.w{background:var(--md-custom-water-container);color:var(--md-custom-on-water-container)}
+.tag.f{background:var(--md-custom-fert-container);color:var(--md-custom-on-fert-container)}
+/* 残り日数：波打つ円の進捗（Expressive wavy circular progress） */
+.ring{position:relative;width:52px;height:52px}
+.ring svg{width:52px;height:52px;transform:rotate(-90deg);overflow:visible}
+.ring .p{transition:stroke-dashoffset .9s var(--spring-soft)}
+.ring .v{position:absolute;inset:0;display:grid;place-items:center;text-align:center;line-height:1}
+.ring .v b{font-weight:500;font-size:18px;font-variant-numeric:tabular-nums}
+.ring .v small{display:block;font-size:9px;color:var(--muted);margin-top:2px;letter-spacing:.3px}
+.ring .v b.t{font-size:12px;font-weight:500;color:var(--water);letter-spacing:.02em}
+.ring .v b.t.late{color:var(--accent)}
+.ring .v b.z{font-size:11px;font-weight:500;color:var(--muted)}
+.acts{grid-column:1/-1;display:flex;gap:8px}
+
+/* ===== ボタン（filled / tonal / outlined / text） ===== */
+.btn{position:relative;overflow:hidden;border-radius:var(--md-sys-shape-corner-full);padding:0 24px;min-height:48px;font-size:14px;line-height:20px;letter-spacing:.1px;display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container);font-weight:500}
+.btn.fill,.btn.water{background:var(--pri);color:var(--on-pri)}
+.btn.fert{background:var(--md-custom-fert-container);color:var(--md-custom-on-fert-container)}
+.btn.line{background:none;color:var(--md-sys-color-primary);box-shadow:inset 0 0 0 1px var(--md-sys-color-outline-variant)}
+.btn.text{background:none;color:var(--md-sys-color-primary);padding:0 12px}
+.btn.full{width:100%}
+.btn[disabled]{opacity:.38}
+.acts .btn{flex:1;min-height:40px}
+.qa{display:flex;flex-direction:column;align-items:stretch;gap:6px}
+.qa .btn{min-height:40px;padding:0 18px;font-size:14px}
+.mini{display:inline-flex;align-items:center;justify-content:center;height:28px;border-radius:var(--md-sys-shape-corner-full);background:none;color:var(--md-sys-color-primary);box-shadow:inset 0 0 0 1px var(--md-sys-color-outline-variant);font-size:11px;font-weight:500;padding:0 10px;letter-spacing:.3px}
+.acts .btn.text{flex:0 0 auto}
+.season{display:grid;gap:4px;padding:0 4px}
+
+/* ===== 天気カード ===== */
+.wx{margin:0 0 24px;padding:16px 20px 12px;border-radius:var(--md-sys-shape-corner-extra-large);background:var(--md-sys-color-surface-container-low);animation:rise .6s var(--spring-soft) .12s both}
+.wx .wtop{display:flex;align-items:center;gap:12px}
+.wx .now{font-size:32px;font-weight:400;letter-spacing:-.02em;font-variant-numeric:tabular-nums;line-height:1}
+.wx .now small{font-size:12px;color:var(--muted);margin-left:2px;letter-spacing:0}
+.wx .meta{flex:1;min-width:0;font-size:12px;color:var(--muted);line-height:1.6;letter-spacing:.25px}
+.wx .meta b{color:var(--ink);font-weight:500}
+.wgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));margin-top:12px;border-top:1px solid var(--line);padding-top:8px;text-align:center;font-variant-numeric:tabular-nums}
+.wgrid .wl{grid-column:span 3;font-size:11px;font-weight:500;letter-spacing:.5px;color:var(--muted);margin-bottom:4px}
+.wgrid .c{display:flex;flex-direction:column;gap:0;font-size:11px;color:var(--muted);line-height:1.35}
+.wgrid .c:nth-of-type(4){border-left:1px solid var(--line)}
+.wgrid .c b{font-size:15px;font-weight:500;color:var(--ink)}
+.wgrid .c.past b{color:var(--muted)}
+.wgrid .c.none b{color:var(--faint)}
+.wgrid .dd{font-size:10px;letter-spacing:.2px}
+.wgrid .r{font-style:normal;color:var(--water);min-height:1.35em;font-size:10px}
+.wx .wfoot{margin-top:4px;font-size:10px;text-wrap:balance;color:var(--faint);letter-spacing:.3px;text-align:right}
+.wx.msg{display:flex;align-items:center;gap:12px;padding:14px 16px 14px 20px}
+.wx.msg .meta{flex:1;font-size:13px;color:var(--muted);line-height:1.6}
+.wx .btn{flex:none;min-height:40px}
+.wx.msg{font-size:12px;color:var(--muted);line-height:1.6}
+.wxq{display:flex;gap:8px}.wxq .input{flex:1;min-width:0}
+.input.mv{display:block;width:100%;box-sizing:border-box;margin:12px 0 8px;min-height:72px;resize:vertical;font:13px/1.45 ui-monospace,Menlo,monospace;color:var(--md-sys-color-on-surface)}
+.tag.wxt{background:var(--md-custom-water-container);color:var(--md-custom-on-water-container)}
+.season div{font-size:11.5px;line-height:1.55;color:var(--muted);letter-spacing:.01em}
+.season b{color:var(--ink);font-weight:500;margin-right:10px}
+.empty{padding:56px 4px 0}
+.empty h2{font-size:32px;line-height:40px;font-weight:400;margin:0 0 36px;letter-spacing:0;animation:rise .6s var(--spring-soft) both}
+.empty .stack{display:grid;gap:10px}
+
+/* ===== 下のナビゲーションバー（navigation bar：アイコンの後ろに選択中のしるし） ===== */
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--md-sys-color-surface-container);padding:0 max(8px,env(safe-area-inset-right,0px)) env(safe-area-inset-bottom,0px) max(8px,env(safe-area-inset-left,0px))}
+.tabbar .in{position:relative;max-width:440px;margin:0 auto;display:grid;grid-template-columns:repeat(3,1fr);height:72px}
+.tabbar .pill{display:none}
+.tabbar button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;line-height:16px;font-weight:500;letter-spacing:.5px;color:var(--md-sys-color-on-surface-variant)}
+.tabbar button::before{content:"";position:absolute;top:12px;left:50%;width:56px;height:32px;margin-left:-28px;border-radius:var(--md-sys-shape-corner-full);background:var(--md-sys-color-secondary-container);transform:scaleX(.3);opacity:0;transition:transform .5s var(--spring),opacity .2s linear}
+.tabbar svg{position:relative;width:24px;height:24px;margin-top:4px}
+.tabbar button[aria-selected="true"]{color:var(--md-sys-color-on-surface)}
+.tabbar button[aria-selected="true"] svg{color:var(--md-sys-color-on-secondary-container)}
+.tabbar button[aria-selected="true"]::before{transform:none;opacity:1}
+
+/* ===== 暦 ===== */
+.calhead{display:flex;align-items:flex-end;justify-content:space-between;padding:28px 4px 20px}
+.calhead .m{font-size:72px;font-weight:500;line-height:.9;letter-spacing:-.03em;font-variant-numeric:tabular-nums;display:inline-block;animation:pop .6s var(--spring) both;transform-origin:10% 90%}
+.calhead .y{font-size:12px;font-weight:500;color:var(--muted);letter-spacing:.5px;margin-bottom:6px}
+.calnav{display:flex;gap:8px}
+.calnav button{width:48px;height:48px;border-radius:var(--md-sys-shape-corner-full);background:var(--md-sys-color-surface-container-high);color:var(--md-sys-color-on-surface-variant);display:grid;place-items:center;transition:border-radius .5s var(--spring)}
+.calnav button.pressed{border-radius:var(--md-sys-shape-corner-medium)}
+.calnav svg{width:20px;height:20px}
+.calcard{background:var(--md-sys-color-surface-container-low);border-radius:var(--md-sys-shape-corner-extra-large);padding:10px 8px 8px}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.dow{font-size:12px;font-weight:500;color:var(--muted);text-align:center;padding:6px 0 4px;letter-spacing:.5px}
+.day{min-width:0;min-height:52px;display:flex;flex-direction:column;align-items:center;gap:3px;padding-top:4px;font-size:14px;font-weight:400;font-variant-numeric:tabular-nums}
+.day>span:first-child{width:36px;height:36px;display:grid;place-items:center;border-radius:var(--md-sys-shape-corner-full);transition:background .2s}
+.day.out{color:var(--faint)}
+.day.today>span:first-child{color:var(--pri);font-weight:500;box-shadow:inset 0 0 0 1px var(--pri)}
+.day.sel>span:first-child{background:var(--pri);color:var(--on-pri);box-shadow:none;animation:pop .5s var(--spring) both}
+.dots{display:flex;gap:3px;height:5px}
+.dot{width:5px;height:5px;border-radius:50%;display:inline-block;background:var(--water)}
+.dot.f{background:var(--fert)}
+.dot.r{background:var(--ink);border-radius:1px;width:8px;height:2px;margin-top:1.5px}
+.dot.plan{opacity:.35}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:11px;color:var(--muted);padding:14px 8px 28px;letter-spacing:.3px}
+.legend span{display:flex;align-items:center;gap:6px}
+.daylist{display:grid;gap:2px}
+.ev{display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 16px 10px 10px;background:var(--md-sys-color-surface-container);border-radius:var(--md-sys-shape-corner-extra-small);width:100%;text-align:left;font-size:14px;animation:rise .45s var(--spring-soft) both}
+.daylist .ev:first-child{border-top-left-radius:var(--md-sys-shape-corner-large-increased);border-top-right-radius:var(--md-sys-shape-corner-large-increased)}
+.daylist .ev:last-child{border-bottom-left-radius:var(--md-sys-shape-corner-large-increased);border-bottom-right-radius:var(--md-sys-shape-corner-large-increased)}
+.ev .thumb{width:40px;height:40px;font-size:13px}
+.ev .k{font-size:12px;font-weight:500;letter-spacing:.3px}
+.ev .k.w{color:var(--water)} .ev .k.f{color:var(--fert)}
+.ev .k.plan{color:var(--muted)}
+/* guide */
+.seg{position:relative;display:grid;grid-template-columns:1fr 1fr;background:var(--soft);border-radius:999px;padding:4px;margin:0 0 6px}
+.seg .pill{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:999px;background:var(--md-sys-color-surface-container-lowest);transition:transform .6s var(--spring)}
+.seg button{position:relative;z-index:1;height:40px;font-size:13px;letter-spacing:.02em;color:var(--muted);transition:color .2s}
+.seg button[aria-pressed="true"]{color:var(--ink);font-weight:500}
+.gcard{background:var(--paper);border-radius:var(--md-sys-shape-corner-extra-large);padding:22px 20px 8px;margin-top:14px}
+.gtitle h3{font-size:28px;font-weight:400;margin:0;letter-spacing:0}
+.gtitle p{margin:2px 0 0;font-size:12px;color:var(--muted);letter-spacing:.02em}
+.strip{display:grid;grid-template-columns:24px repeat(12,minmax(0,1fr));gap:4px;margin:24px 0 6px;align-items:end;font-size:10px;color:var(--muted);font-variant-numeric:tabular-nums}
+.strip .bar{background:var(--water);width:6px;border-radius:3px;justify-self:center;transform-origin:bottom;animation:grow .7s var(--spring) both}
+.strip .bar.now{background:var(--accent)}
+@keyframes grow{from{transform:scaleY(0)}}
+.strip .fb{height:3px;border-radius:2px;background:var(--fert)}
+.strip .none{height:2px;background:var(--line);border-radius:2px}
+.strip .mm{text-align:center;padding-top:4px}
+.strip .mm.now{color:var(--accent);font-weight:500}
+.facts{margin:18px 0 0}
+.facts div{display:grid;grid-template-columns:76px minmax(0,1fr);gap:12px;padding:12px 0;border-top:1px solid var(--line);font-size:13px}
+.facts dt{color:var(--muted);font-size:11px;letter-spacing:.02em;padding-top:2px}
+.facts dd{margin:0}
+.vars{margin-top:30px}
+.var{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:14px 4px;border-bottom:1px solid var(--line)}
+.var b{font-weight:500;font-size:15px}
+.var .t{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.var p{grid-column:1/-1;margin:0;font-size:12px;color:var(--muted)}
+.pick{display:grid;gap:2px;margin:28px 0 30px}
+.pick div{display:grid;grid-template-columns:30px minmax(0,1fr);gap:6px;padding:14px 16px;background:var(--md-sys-color-surface-container);border-radius:var(--md-sys-shape-corner-extra-small);animation:rise .5s var(--spring-soft) both}
+.pick div:nth-child(2){animation-delay:.05s}.pick div:nth-child(3){animation-delay:.1s}.pick div:nth-child(4){animation-delay:.15s}
+.pick .n{font-size:11px;color:var(--accent);padding-top:3px;font-variant-numeric:tabular-nums}
+.pick b{font-weight:500;font-size:15px;display:block}
+.pick span{font-size:12px;color:var(--muted)}
+
+/* ===== 下から出るシート（bottom sheet） ===== */
+.scrim{position:fixed;inset:0;background:rgb(0 0 0/.32);display:flex;align-items:flex-end;justify-content:center;z-index:20;animation:fade .25s ease-out both}
+@keyframes fade{from{opacity:0}}
+.scrim.closing{animation:fadeout .22s ease-in forwards}
+@keyframes fadeout{to{opacity:0}}
+.sheet{background:var(--md-sys-color-surface-container-low);width:100%;max-width:560px;max-height:94%;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;border-radius:var(--md-sys-shape-corner-extra-large) var(--md-sys-shape-corner-extra-large) 0 0;margin-bottom:-40px;padding:0 0 calc(72px + env(safe-area-inset-bottom,0px));animation:sheetup .55s var(--md-sys-motion-emphasized-decelerate) both}
+@keyframes sheetup{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.sheet.still{animation:none}
+.closing .sheet{animation:sheetdown .22s var(--md-sys-motion-emphasized-accelerate) forwards}
+@keyframes sheetdown{to{transform:translateY(100%)}}
+.sheet .body{padding:0 max(20px,env(safe-area-inset-right,0px)) 0 max(20px,env(safe-area-inset-left,0px))}
+.sheet .top{display:flex;justify-content:center;align-items:center;position:relative;height:48px}
+.grab{width:32px;height:4px;border-radius:2px;background:var(--md-sys-color-on-surface-variant);opacity:.4}
+.sheet .top button{position:absolute;right:12px;top:6px;width:40px;height:40px;border-radius:var(--md-sys-shape-corner-full);background:var(--md-sys-color-surface-container-highest);color:var(--md-sys-color-on-surface-variant);display:grid;place-items:center}
+.sheet .top svg{width:16px;height:16px}
+.photo{position:relative;aspect-ratio:1/1;max-width:100%;background:var(--md-sys-color-surface-container-highest);overflow:hidden;border-radius:var(--md-sys-shape-corner-extra-large);margin:0 max(20px,env(safe-area-inset-right,0px)) 0 max(20px,env(safe-area-inset-left,0px))}
+.photo img{width:100%;height:100%;object-fit:cover;display:block;animation:pop .5s var(--spring-soft) both}
+.photo .ph{position:absolute;inset:0;display:grid;place-items:center;color:var(--md-sys-color-on-primary-container);font-size:72px;font-weight:400}
+.photo .ph::before{content:"";position:absolute;width:56%;aspect-ratio:1;background:var(--md-sys-color-primary-container);clip-path:var(--shape-cookie,circle(50%));z-index:0}
+.photo .ph{z-index:0}
+.photo .pd{position:absolute;left:12px;bottom:12px;background:var(--md-sys-color-inverse-surface);color:var(--md-sys-color-inverse-on-surface);font-size:11px;font-weight:500;letter-spacing:.3px;padding:4px 12px;border-radius:var(--md-sys-shape-corner-small)}
+.sheet h2{font-size:28px;font-weight:400;margin:24px 0 2px;line-height:36px;letter-spacing:0}
+.sub{font-size:12px;color:var(--muted);letter-spacing:.3px;margin:0}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:22px 0 12px}
+.stats div{padding:12px 14px;background:var(--md-sys-color-surface-container-high);border-radius:var(--md-sys-shape-corner-large)}
+.stats small{display:block;font-size:11px;font-weight:500;color:var(--muted);letter-spacing:.5px}
+.stats b{font-size:20px;font-weight:400;font-variant-numeric:tabular-nums;display:block;margin-top:2px;white-space:nowrap}
+.stats b.acc{color:var(--accent);font-weight:500}
+.stats b.w{color:var(--water)}
+.stats b.f{color:var(--fert)}
+.stats b.mut{color:var(--muted);font-size:15px}
+.hint{font-size:12px;color:var(--muted);margin:0 4px 8px}
+.sec{margin-top:32px}
+/* 入力欄（filled text field） */
+.input,.field input,.field select{border:0;background:var(--md-sys-color-surface-container-highest);border-radius:var(--md-sys-shape-corner-extra-small) var(--md-sys-shape-corner-extra-small) 0 0;box-shadow:inset 0 -1px 0 var(--md-sys-color-on-surface-variant);padding:12px 16px;min-height:56px;width:100%;font-size:16px;outline:none;transition:box-shadow .15s linear}
+.input:focus,.field input:focus,.field select:focus{box-shadow:inset 0 -2px 0 var(--md-sys-color-primary)}
+.recbtns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.photos{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:4px 0 10px}
+.photos button{aspect-ratio:1;max-width:100%;overflow:hidden;background:var(--soft);border-radius:var(--md-sys-shape-corner-medium);opacity:.55;transition:opacity .2s,transform .6s var(--spring),border-radius .5s var(--spring)}
+.photos button.on{opacity:1;border-radius:var(--md-sys-shape-corner-full);box-shadow:0 0 0 2px var(--md-sys-color-surface-container-low),0 0 0 4px var(--pri)}
+.photos img{width:100%;height:100%;object-fit:cover;display:block}
+.diag{background:var(--md-sys-color-surface-container-high);border-radius:var(--md-sys-shape-corner-extra-large);padding:20px;margin-top:12px;font-size:14px;animation:pop .55s var(--spring) both;transform-origin:50% 0}
+.diag .v{display:inline-block;font-size:11px;font-weight:500;letter-spacing:.3px;padding:2px 10px;border-radius:var(--md-sys-shape-corner-small);margin-bottom:8px}
+.diag .v.earlier{background:var(--md-sys-color-error-container);color:var(--md-sys-color-on-error-container)}
+.diag .v.later{background:var(--md-sys-color-surface-container-highest);color:var(--muted)}
+.diag .v.asis{background:var(--md-custom-water-container);color:var(--md-custom-on-water-container)}
+.diag .h{font-size:18px;font-weight:500;margin-bottom:2px}
+.diag ul{margin:8px 0 12px;padding:0;list-style:none;color:var(--muted);font-size:13px}
+.diag li::before{content:"・"}
+.diag .dm{font-size:11px;color:var(--muted);letter-spacing:.3px;margin-top:12px}
+.hist{background:var(--md-sys-color-surface-container);border-radius:var(--md-sys-shape-corner-large-increased);padding:2px 16px}
+.hist div{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px}
+.hist div:last-child{border-bottom:0}
+.hist .d{font-size:12px;color:var(--muted);margin-right:12px;font-variant-numeric:tabular-nums}
+.hist button{color:var(--md-sys-color-primary);font-size:12px;font-weight:500;padding:8px 0 8px 12px}
+/* 選ぶボタン（filter chips：選ぶとチェックが付く） */
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{padding:0 16px;height:36px;border-radius:var(--md-sys-shape-corner-small);background:none;box-shadow:inset 0 0 0 1px var(--md-sys-color-outline-variant);font-size:14px;font-weight:500;letter-spacing:.1px;color:var(--md-sys-color-on-surface-variant);display:inline-flex;align-items:center;gap:6px;transition:transform .6s var(--spring),background-color .2s,color .2s,padding .4s var(--spring),border-radius .5s var(--spring)}
+.chips button::before{content:"";width:0;height:18px;margin-left:-6px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9.5 16.2 5.3 12l-1.4 1.4 5.6 5.6 12-12-1.4-1.4z'/%3E%3C/svg%3E") center/18px no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9.5 16.2 5.3 12l-1.4 1.4 5.6 5.6 12-12-1.4-1.4z'/%3E%3C/svg%3E") center/18px no-repeat;transition:width .4s var(--spring)}
+.chips button small{font-size:11px;opacity:.75}
+.chips button[aria-pressed="true"]{background:var(--md-sys-color-secondary-container);color:var(--md-sys-color-on-secondary-container);box-shadow:none;padding-left:12px}
+.chips button[aria-pressed="true"]::before{width:18px;margin-left:0}
+#wxres button::before{display:none}
+.vlabel{font-size:12px;font-weight:500;letter-spacing:.5px;color:var(--muted);margin:16px 4px 8px}
+.field{display:grid;gap:8px;margin-bottom:24px}
+.field > span{font-size:12px;font-weight:500;color:var(--muted);letter-spacing:.4px;margin-left:4px}
+.setcard{background:var(--md-sys-color-surface-container-low);border-radius:var(--md-sys-shape-corner-extra-large);padding:20px;margin-top:12px}
+.setcard .label{color:var(--ink);font-size:16px;line-height:24px}
+.setcard p{font-size:13px;color:var(--muted);margin:8px 0 16px}
+.note{font-size:11px;color:var(--muted);line-height:1.8;margin:24px 4px 0}
+.note a{color:inherit}
+.icsst{font-size:12px;color:var(--muted);margin:-4px 0 12px}.icsst.stale{color:var(--accent)}
+/* 下に出るお知らせ（snackbar） */
+.toast .undo{margin-left:16px;color:var(--md-sys-color-inverse-primary);font-weight:500;padding:4px 2px}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));background:var(--md-sys-color-inverse-surface);color:var(--md-sys-color-inverse-on-surface);padding:14px 16px;border-radius:var(--md-sys-shape-corner-extra-small);font-size:14px;line-height:20px;letter-spacing:.25px;z-index:30;white-space:nowrap;max-width:calc(100vw - 32px);overflow:hidden;text-overflow:ellipsis;transform:translateX(-50%);animation:toast .5s var(--spring) both;box-shadow:0 3px 6px rgb(0 0 0/.16)}
+@keyframes toast{from{transform:translateX(-50%) translateY(16px) scale(.92);opacity:0}to{transform:translateX(-50%);opacity:1}}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-delay:0s!important;transition-duration:.01ms!important}}
+
+/* 色の見本 */
+.swatches{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin-top:12px}
+.swatches button{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11px;font-weight:500;color:var(--muted)}
+.swatches i{width:44px;height:44px;border-radius:var(--md-sys-shape-corner-full);background:var(--sw);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 18%,transparent);transition:border-radius .5s var(--spring),box-shadow .4s var(--spring),transform .6s var(--spring)}
+.swatches button[aria-pressed="true"] i{border-radius:var(--md-sys-shape-corner-medium);box-shadow:0 0 0 3px var(--md-sys-color-surface-container-low),0 0 0 5px var(--sw)}
+.swatches button[aria-pressed="true"]{color:var(--ink)}
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+::view-transition-new(root){animation:reveal .7s cubic-bezier(.2,.8,.2,1)}
+@keyframes reveal{from{clip-path:circle(0 at var(--vx,50%) var(--vy,50%))}to{clip-path:circle(150vmax at var(--vx,50%) var(--vy,50%))}}
+
+/* 楽しい動き */
+.drop{position:fixed;z-index:40;width:9px;height:12px;margin:-6px 0 0 -4.5px;background:var(--c);border-radius:50% 50% 50% 50%/62% 62% 38% 38%;pointer-events:none;animation:dropfly .85s cubic-bezier(.2,.7,.4,1) both}
+@keyframes dropfly{0%{transform:translate(0,0) scale(0)}28%{transform:translate(var(--dx),var(--dy)) scale(var(--s));opacity:1}100%{transform:translate(calc(var(--dx)*1.25),calc(var(--dy) + 110px)) scale(.35);opacity:0}}
+.row.fresh .ring .p{animation:ringfill 1s var(--spring-soft) both}
+@keyframes ringfill{from{stroke-dashoffset:1}}
+.row.fresh .ring .v{animation:pop .6s var(--spring) .15s both}
+.row.fresh .thumb{animation:spinin .9s var(--spring-soft)}
+@keyframes spinin{from{transform:rotate(-90deg) scale(.8)}}
+.row.nope{animation:nope .6s ease-out}
+@keyframes nope{0%,100%{transform:none}20%{transform:translateX(-7px) rotate(-1.2deg)}40%{transform:translateX(6px) rotate(1deg)}60%{transform:translateX(-4px)}80%{transform:translateX(2px)}}
+.tabbar button.hop svg{animation:hop .6s var(--spring)}
+@keyframes hop{0%{transform:none}30%{transform:translateY(-4px) scale(1.12,.9)}55%{transform:translateY(0) scale(.94,1.06)}100%{transform:none}}
+.plus svg{transition:transform .6s var(--spring)}
+.plus.pressed svg{transform:rotate(90deg)}
+.wglyph{width:32px;height:32px;flex:none;overflow:visible}
+.wglyph .spin{transform-origin:12px 12px;animation:wspin 14s linear infinite}
+.wglyph .drift{animation:wdrift 4s ease-in-out infinite alternate}
+.wglyph .fall{animation:wfall 1.1s linear infinite;opacity:0}
+.wglyph .fall:nth-of-type(2){animation-delay:.37s}.wglyph .fall:nth-of-type(3){animation-delay:.74s}
+.wglyph .flake{animation-duration:2.6s}
+@keyframes wspin{to{transform:rotate(360deg)}}
+@keyframes wdrift{from{transform:translateX(-1.5px)}to{transform:translateX(1.5px)}}
+@keyframes wfall{0%{transform:translateY(-2px);opacity:0}25%{opacity:1}100%{transform:translateY(6px);opacity:0}}
+
+/* ===== v18：v15の見た目のまま、数字の強弱を上げて文字を減らす。天気はチップ ===== */
+.hero{position:relative;padding:20px 2px 20px;align-items:flex-end}
+.hero .big{font-size:120px;line-height:.82;font-weight:600;letter-spacing:-.06em;margin-left:-4px}
+.hero .big small{font-size:20px;letter-spacing:0;margin-left:8px}
+.hero .cap{font-size:15px;font-weight:500;color:var(--ink);margin-bottom:2px;max-width:45%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hero .cap b{font-weight:500}
+.hero .cap .acc{color:var(--md-custom-fert);font-size:13px}
+.wchip{position:absolute;top:12px;right:0;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px 0 6px;border-radius:var(--md-sys-shape-corner-full);background:none;color:var(--ink);font-size:15px;font-weight:500;transition:border-radius .5s var(--spring),background .3s}
+.wchip .wglyph{width:24px;height:24px}
+.wchip .on{width:6px;height:6px;border-radius:50%;background:var(--water)}
+.wchip[aria-expanded="true"]{background:var(--md-sys-color-surface-container-high);border-radius:var(--md-sys-shape-corner-medium)}
+.row .pname{font-size:17px}
+.snz{display:grid;place-items:center;align-self:center;width:32px;height:32px;border-radius:50%;background:none;color:var(--muted)}
+.snz svg{width:20px;height:20px}
+.qa{flex-direction:row;align-items:center;gap:2px}
+
+/* ===== v19：天気パネル（世の中の天気アプリの見せ方を取り入れる） ===== */
+.wx{position:relative;overflow:hidden;padding:18px 18px 12px;border-radius:var(--md-sys-shape-corner-extra-large);--sky1:#FFE6B0;--sky2:#D7E9FF;background:linear-gradient(160deg,color-mix(in srgb,var(--sky1) 55%,var(--md-sys-color-surface-container-low)),color-mix(in srgb,var(--sky2) 40%,var(--md-sys-color-surface-container-low)) 70%)}
+.wx.sky-part{--sky1:#FFE9BF;--sky2:#DCE3EC}
+.wx.sky-cloud{--sky1:#E1E5EB;--sky2:#CBD3DE}
+.wx.sky-rain{--sky1:#C7D4E6;--sky2:#9FB3CC}
+.wx.sky-snow{--sky1:#F1F5FB;--sky2:#D3E0F0}
+.wx.sky-night{--sky1:#AFC0F2;--sky2:#E3CFEF}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .wx{background:linear-gradient(160deg,color-mix(in srgb,var(--sky1) 22%,var(--md-sys-color-surface-container-low)),color-mix(in srgb,var(--sky2) 14%,var(--md-sys-color-surface-container-low)) 70%)}}
+:root[data-theme="dark"] .wx{background:linear-gradient(160deg,color-mix(in srgb,var(--sky1) 22%,var(--md-sys-color-surface-container-low)),color-mix(in srgb,var(--sky2) 14%,var(--md-sys-color-surface-container-low)) 70%)}
+.wnow{display:flex;align-items:center;gap:10px}
+.wbig{font-size:64px;line-height:.9;font-weight:500;letter-spacing:-.05em;font-variant-numeric:tabular-nums;animation:pop .6s var(--spring) both}
+.wico .wglyph{width:52px;height:52px}
+.wmeta{margin-left:auto;text-align:right;display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--muted);min-width:0}
+.wmeta b{font-size:15px;font-weight:500;color:var(--ink)}
+.wrows{margin-top:14px;display:grid;gap:2px}
+.wr{display:grid;grid-template-columns:30px 22px 26px minmax(0,1fr) 40px 44px;align-items:center;gap:6px;height:30px;font-size:13px;font-variant-numeric:tabular-nums;animation:rise .5s var(--spring-soft) both;animation-delay:calc(var(--i)*35ms)}
+.wr .wd{font-weight:500;color:var(--ink)}
+.wr .wg .wglyph{width:20px;height:20px;display:block}
+.wr .wl{text-align:right;color:var(--muted)}
+.wr .wh{font-weight:500;color:var(--ink);white-space:nowrap}
+.wr .wh em{font-style:normal;font-size:11px;margin-left:2px}
+.wr .wh em.up{color:#E8711A}.wr .wh em.dn{color:var(--water)}
+.wbar{position:relative;height:6px;border-radius:3px;background:color-mix(in srgb,var(--ink) 9%,transparent)}
+.wbar i{position:absolute;top:0;bottom:0;border-radius:3px;transform-origin:left;animation:barin .8s var(--spring-soft) both;animation-delay:calc(var(--i)*35ms + .1s)}
+@keyframes barin{from{transform:scaleX(0)}}
+.nowdot{position:absolute;top:50%;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#fff;box-shadow:0 0 0 2.5px var(--ink)}
+.wrn{position:relative;height:22px;display:flex;align-items:flex-end;justify-content:flex-end;gap:4px}
+.wrn i{width:6px;border-radius:3px 3px 1px 1px;background:var(--water);opacity:.75;transform-origin:bottom;animation:barin2 .7s var(--spring-soft) both;animation-delay:calc(var(--i)*35ms + .2s)}
+@keyframes barin2{from{transform:scaleY(0)}}
+.wrn small{order:-1;align-self:center;font-size:10px;color:var(--water);font-weight:600}
+.wr.past>*{opacity:.5}
+.wr.tdy{position:relative}
+.wr.tdy::before{content:"";position:absolute;inset:-1px -8px;border-radius:var(--md-sys-shape-corner-small);background:color-mix(in srgb,var(--md-sys-color-surface) 55%,transparent);z-index:-1}
+.wrows{position:relative;z-index:0}
+.wr.none>*{opacity:.35}
+.wx .wfoot{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:10px;color:var(--muted);text-align:left}
+.wpill{height:24px;line-height:24px;padding:0 10px;border-radius:var(--md-sys-shape-corner-full);background:color-mix(in srgb,var(--md-sys-color-surface) 60%,transparent);color:var(--ink);font-size:11px;font-weight:500}
+.wx.sky-night .wbig,.wx.sky-night .wmeta b{color:var(--ink)}
+/* 天気チップの小さな空：押すと上の空がそのまま広がる */
+.wchip{background:linear-gradient(135deg,color-mix(in srgb,var(--sky1,#FFE6B0) 50%,transparent),transparent 80%)}
+
+/* ===== v20：押さなくても少し見える天気＋ニュっと間に開く ===== */
+.hero{min-height:132px}
+.wpeek{position:absolute;top:10px;right:0;display:flex;flex-direction:column;align-items:flex-end;gap:6px;background:none;padding:0;text-align:right}
+.wpeek .wchip{position:static;background:linear-gradient(135deg,color-mix(in srgb,var(--sky1) 50%,transparent),transparent 80%);transition:background .4s,border-radius .5s var(--spring)}
+.wpeek[aria-expanded="true"] .wchip{background:var(--md-sys-color-surface-container-high);border-radius:var(--md-sys-shape-corner-medium)}
+.wmini{display:flex;align-items:center;gap:6px;padding-right:12px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.wmini small{font-size:12px}
+.mbar{position:relative;display:block;width:64px;height:5px;border-radius:3px}
+.mbar .nowdot{width:9px;height:9px;margin:-4.5px 0 0 -4.5px;box-shadow:0 0 0 2px var(--ink)}
+.wrain{display:inline-flex;align-items:center;gap:3px;padding-right:12px;font-size:12px;font-weight:500;color:var(--water)}
+.wrain svg{width:11px;height:11px}
+.wrain.dry{color:var(--muted);font-weight:400}
+/* 開くとき：上の天気から下へニュっと伸び、下の株の一覧が押し下がる（描き直さない） */
+.wxwrap{display:grid;grid-template-rows:0fr;margin-bottom:0;transition:grid-template-rows .7s cubic-bezier(.2,.9,.25,1),margin-bottom .7s cubic-bezier(.2,.9,.25,1)}
+.wxwrap.open{grid-template-rows:1fr;margin-bottom:20px}
+.wxin{min-height:0;overflow:hidden;padding:0 1px}
+.wxin .wx{margin:0;transform-origin:88% 0;transform:translateY(-28px) scale(.94);opacity:0;border-radius:var(--md-sys-shape-corner-full);transition:transform .75s var(--spring-soft),opacity .35s ease,border-radius .6s var(--spring-soft)}
+.wxwrap.open .wxin .wx{transform:none;opacity:1;border-radius:var(--md-sys-shape-corner-extra-large)}
+.wxwrap:not(.open) .wxin .wx{transition-duration:.45s,.25s,.45s}
+.wxwrap .wr,.wxwrap .wbar i,.wxwrap .wrn i,.wxwrap .wbig{animation:none}
+.wxwrap.anim .wr{animation:rise .5s var(--spring-soft) both;animation-delay:calc(var(--i)*40ms + .12s)}
+.wxwrap.anim .wbar i{animation:barin .8s var(--spring-soft) both;animation-delay:calc(var(--i)*40ms + .22s)}
+.wxwrap.anim .wrn i{animation:barin2 .7s var(--spring-soft) both;animation-delay:calc(var(--i)*40ms + .3s)}
+.wxwrap.anim .wbig{animation:pop .6s var(--spring) .08s both}
+@media (prefers-reduced-motion:reduce){.wxwrap,.wxin .wx{transition:none}}
+
+/* ===== v21：天気の窓はチップから滑り出て広がる（A案）。v20の幅・角丸・透明度の切り替えはやめる ===== */
+.wxwrap{display:block;height:0;margin-bottom:0;position:relative;transition:none}
+.wxwrap.open{height:auto;margin-bottom:20px}
+.wxwrap .wxin{height:100%;min-height:0;overflow:hidden;padding:0}
+.wxwrap.open .wxin,.wxwrap.run .wxin{overflow:visible}
+.wxwrap .wxin .wx{animation:none;margin:0;transform:none;opacity:1;border-radius:28px;visibility:hidden;transition:none}
+.wxwrap.open .wxin .wx,.wxwrap.run .wxin .wx{visibility:visible}
+.wxwrap.run{z-index:1;pointer-events:none}
+.wxwrap.wait .wr{opacity:0}
+.wpeek .wchip{transform-origin:100% 50%}
+@media (prefers-reduced-motion:reduce){.wxwrap,.wxwrap *,.wpeek .wchip{animation:none!important;transition:none!important}}
+
+/* ===== v22：起動直後に下のタブが出ない対策。上の帯と同じく本体の箱の中に置き、高さは実際の画面に合わせる ===== */
+body{margin:0;bottom:auto;height:var(--app-h,100%)}
+.tabbar{position:absolute}
+</style>
+
+<header id="topbar">
+    <span class="brand"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6c3.9 4.6 6.6 8.2 6.6 11.6a6.6 6.6 0 0 1-13.2 0C5.4 10.8 8.1 7.2 12 2.6z" fill="var(--pri)"/><path d="M12 18.6v-5.2M12 15c0-2.2 1.4-3.4 3.2-3.6-.1 2.1-1.4 3.4-3.2 3.6zM12 13.6c-.1-1.7-1.1-2.7-2.6-2.9.1 1.6 1.1 2.7 2.6 2.9z" fill="var(--on-pri)" stroke="var(--on-pri)" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>みずどき</span>
+    <div class="hdr-r"><span class="date" id="todayLabel"></span>
+    <button class="plus" id="addBtn" aria-label="株を追加"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button></div>
+</header>
+<main id="scroller"><div class="wrap">
+  <section class="view" id="v-home"></section>
+  <section class="view" id="v-cal" hidden></section>
+  <section class="view" id="v-set" hidden></section>
+</div></main>
+<nav class="tabbar" role="tablist"><div class="in"><span class="pill" id="tabPill" aria-hidden="true"></span>
+  <button role="tab" data-v="home" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M12 3.5c3.2 4 6 7.3 6 10.6A6 6 0 0 1 6 14.1c0-3.3 2.8-6.6 6-10.6Z"/></svg>今日</button>
+  <button role="tab" data-v="cal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="4" y="5.5" width="16" height="14.5" rx="3"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/></svg>暦</button>
+  <button role="tab" data-v="set"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M5 7h9M18 7h1M5 17h1M10 17h9"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>設定</button>
+</div></nav>
+<input type="file" id="fileIn" accept="image/*" hidden>
+<div id="sheetRoot"></div>
+
+<script>
+/* ===== バネ（linear() が使える環境では本物のバネ曲線に差し替え） ===== */
+(function(){
+  try{
+    if(!CSS.supports('transition-timing-function','linear(0, 1)'))return;
+    const mk=(zeta,w,dur,n=48)=>{const wd=w*Math.sqrt(1-zeta*zeta);const pts=[];
+      for(let i=0;i<=n;i++){const t=dur*i/n;const x=1-Math.exp(-zeta*w*t)*(Math.cos(wd*t)+(zeta*w/wd)*Math.sin(wd*t));pts.push(i===n?1:Math.round(x*1000)/1000)}
+      return `linear(${pts.join(', ')})`};
+    const r=document.documentElement.style;
+    r.setProperty('--spring',mk(.38,17,.6));
+    r.setProperty('--spring-soft',mk(.62,15,.6));
+  }catch(e){}
+})();
+/* ===== M3 Expressive の形（9つの山のクッキー型）を clip-path で作る ===== */
+(function(){
+  const N=72,n=9,a=.075,rs=[];let mx=0;
+  for(let i=0;i<N;i++){const c=Math.cos(n*i/N*2*Math.PI);const r=1+a*Math.sign(c)*Math.pow(Math.abs(c),.7);rs.push(r);if(r>mx)mx=r}
+  const pts=rs.map((r,i)=>{const t=i/N*2*Math.PI-Math.PI/2,R=r/mx*50;return `${(50+R*Math.cos(t)).toFixed(2)}% ${(50+R*Math.sin(t)).toFixed(2)}%`});
+  document.documentElement.style.setProperty('--shape-cookie',`polygon(${pts.join(',')})`);
+})();
+/* ===== 日付 ===== */
+const pad=n=>String(n).padStart(2,'0');
+const key=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const parse=k=>{const[y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
+const add=(k,n)=>{const d=parse(k);d.setDate(d.getDate()+n);return key(d)};
+const diff=(a,b)=>Math.round((parse(b)-parse(a))/864e5);
+const TODAY=key(new Date());
+const DOW='日月火水木金土';
+const fmt=k=>{const d=parse(k);return `${d.getMonth()+1}/${d.getDate()}（${DOW[d.getDay()]}）`};
+const fmtS=k=>{const d=parse(k);return `${d.getMonth()+1}/${d.getDate()}`};
+const mon=k=>parse(k).getMonth();
+
+/* ===== 品種（min＝冬の最低温度の目安℃、k＝水やり間隔の係数） ===== */
+const SP={
+  titanota:{g:'agave',name:'チタノタ',latin:'Agave titanota',min:5,k:1,note:'白鯨・オテロイ・シーザー・黒鯨など。荒い鋸歯が人気の系統'},
+  potatorum:{g:'agave',name:'ポタトルム',sub:'雷神・吉祥冠',latin:'Agave potatorum',min:5,k:1,note:'幅広の葉に白い粉。粉は触ると取れるので水は株元へ'},
+  isthmensis:{g:'agave',name:'イシスメンシス',sub:'王妃雷神',latin:'Agave isthmensis',min:5,k:.9,note:'小型で室内LED向き。子株がよく出る'},
+  victoriae:{g:'agave',name:'笹の雪',latin:'Agave victoriae-reginae',min:-3,k:1.2,note:'成長がゆっくりで場所をとらない。過湿に弱め'},
+  parryi:{g:'agave',name:'パリー',sub:'吉祥天',latin:'Agave parryi',min:-10,k:1,hardy:true,note:'寒さにとても強い。春〜秋は屋外で締めて育てられる'},
+  utahensis:{g:'agave',name:'ユタエンシス',latin:'Agave utahensis',min:-10,k:1.3,hardy:true,note:'寒さに強いが蒸れに弱い。水は控えめに'},
+  agave:{g:'agave',name:'アガベ',sub:'その他',latin:'Agave spp.',min:5,k:1,note:''},
+  gracilius:{g:'pachy',name:'グラキリス',latin:'Pachypodium rosulatum var. gracilius',min:10,k:1,note:'丸い幹が人気。冬は落葉して休む'},
+  densiflorum:{g:'pachy',name:'デンシフローラム',latin:'Pachypodium densiflorum',min:5,k:1,note:'丈夫で育てやすい。パキポの入門向き'},
+  brevicaule:{g:'pachy',name:'恵比寿笑い',latin:'Pachypodium brevicaule',min:10,k:1.3,note:'平たい幹。過湿にとても弱いので水は控えめ'},
+  eburneum:{g:'pachy',name:'エブレネウム',latin:'Pachypodium eburneum',min:10,k:1,note:'白い花。グラキリスに近い育て方'},
+  windsorii:{g:'pachy',name:'ウィンゾリー',latin:'Pachypodium windsorii',min:12,k:1.1,note:'赤い花。寒さに特に弱い'},
+  lamerei:{g:'pachy',name:'ラメリー',latin:'Pachypodium lamerei',min:8,k:.85,note:'柱のように伸びる。成長が早く水をよく吸う'},
+  pachy:{g:'pachy',name:'パキポディウム',sub:'その他',latin:'Pachypodium spp.',min:10,k:1,note:''},
+};
+const spName=s=>SP[s].name+(SP[s].sub&&SP[s].sub!=='その他'?`（${SP[s].sub}）`:'');
+const TABLE={
+  agave:{led:{w:[14,14,10,9,8,7,5,5,7,10,10,14],f:[0,0,30,14,14,14,30,30,14,30,0,0]},
+         cold:{w:[30,30,20,9,8,7,5,5,7,10,20,30],f:[0,0,0,14,14,14,30,30,14,30,0,0]}},
+  pachy:{led:{w:[21,21,14,10,7,4,4,4,5,10,14,21],f:[0,0,0,0,0,14,14,14,21,0,0,0]},
+         cold:{w:[0,0,0,14,7,4,4,4,5,10,20,0],f:[0,0,0,0,0,14,14,14,21,0,0,0]}}
+};
+const PHASE={
+  agave:['休眠','休眠','目覚め','生育期','生育期','生育期','盛夏','盛夏','生育期','生育期','ゆるやか','休眠'],
+  pachy:['休眠','休眠','休眠','芽吹き','生育期','生育期','最盛期','最盛期','生育期','黄葉','落葉','休眠'],
+};
+const TIP={
+  agave:{led:['室温15℃以上なら少量を。葉にハリがあれば待つ','夜に冷える窓際は避ける','間隔を縮め始める','土が乾き切ったら鉢底から流れるまで','植え替えの適期','梅雨は乾きが遅い。風を当てる','夕方以降に。日中は避ける','夕方以降に。液肥は控えめ','植え替えの第2適期。肥料を再開','肥料は10月上旬まで','間隔を広げる','室温15℃以上なら少量を'],
+         cold:['ほぼ断水。葉がしぼんだら暖かい日の朝に少量','同上','暖かい日の朝に少量','土が乾き切ったら鉢底から流れるまで','植え替えの適期','梅雨は乾きが遅い。風を当てる','夕方以降に。日中は避ける','夕方以降に。液肥は控えめ','植え替えの第2適期。肥料を再開','肥料は10月上旬まで。冷え込む前に室内へ','間隔を広げる','ほぼ断水']},
+  pachy:{led:['葉が残っていれば少量。落葉したら断水','同上','同上','新芽が動いたら少量から','新芽が開いたら通常の水やりへ','乾いたらたっぷり。肥料開始','乾きが早い。たっぷりと','乾きが早い。たっぷりと','肥料は9月いっぱい','葉が黄色くなったら間隔を広げる','落葉したら断水へ','葉が残っていれば少量。落葉したら断水'],
+         cold:['断水。最低温度を守る','断水','断水。幹がしぼんでも待つ','新芽が動いたら少量から','新芽が開いたら通常の水やりへ','乾いたらたっぷり。肥料開始','乾きが早い。たっぷりと','乾きが早い。たっぷりと','肥料は9月いっぱい','葉が黄色くなったら間隔を広げる','落葉したら断水へ','断水']}
+};
+const REPOT={agave:{wait:7,fert:30},pachy:{wait:7,fert:30}};
+const POT={s:{label:'小鉢',k:.8},m:{label:'中鉢',k:1},l:{label:'大鉢',k:1.3}};
+
+/* ===== 状態・保存 ===== */
+let state={plants:[],settings:{env:'led',hour:8}};
+let store=null,assets=null,sampler=null,sampleImages=false;
+const LS='mizuyomi.v1';
+function lsLoad(){try{const s=localStorage.getItem(LS);if(s)return JSON.parse(s)}catch(e){}return null}
+function lsSave(){try{localStorage.setItem(LS,JSON.stringify(state))}catch(e){}}
+let saveTimer=null;
+function save(){
+  lsSave();render();
+  if(!store)return;
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(()=>{store.set(JSON.parse(JSON.stringify(state))).catch(()=>toast('保存できませんでした。この端末には残っています'))},400);
+}
+const loaded=lsLoad();if(loaded&&loaded.plants)state=loaded;
+const fix=()=>state.plants.forEach(p=>{if(!SP[p.sp])p.sp=p.sp==='gracilius'?'gracilius':'agave';p.photos=p.photos||[]});
+fix();
+
+/* ===== 天気（単体版では下の Open-Meteo 版で置き換え） ===== */
+const WXS='AccuWeather®',WXLS='mizuyomi.wx';
+const DEF_LOC={key:'38.2682,140.8694',name:'仙台'};
+const locOk=k=>/^-?\d+(\.\d+)?,-?\d+(\.\d+)?$/.test(k||''); // 緯度,経度
+let mcp=null,perms=null,wx=null,wxUnsub=[];
+// wx = {key, daily:[{d,hi,lo,rp,mm,ph}], cur:{t,ph,hum}, at, err}
+try{const c=JSON.parse(localStorage.getItem(WXLS)||'null');if(c&&c.daily)wx=c}catch(_){}
+const wxLoc=()=>state.settings.wxLoc||DEF_LOC;
+const outdoorSeason=()=>{const m=mon(TODAY);return m>=3&&m<=9};
+const wxOn=()=>!!(wx&&wx.daily&&wx.daily.length&&wx.key===wxLoc().key);
+const wxActive=()=>wxOn()&&(env()==='cold'||outdoorSeason());
+const wxDay=d=>wx.daily.find(x=>x.d===d);
+const rainy=x=>x&&(x.rp>=60||x.mm>=3);
+// 直近の天気の記録：開いた日ごとに予報の最高/最低と、過去24時間の雨量を残す（地点ごと・14日分）
+const wxLog=()=>{const L=state.wxlog;return L&&L.key===wxLoc().key?L.days:{}};
+function logDay(d,patch){
+  if(!state.wxlog||state.wxlog.key!==wxLoc().key)state.wxlog={key:wxLoc().key,days:{}};
+  const D=state.wxlog.days,cur=D[d]||{};let ch=false;
+  for(const[k,v]of Object.entries(patch)){if(v==null)continue;const nv=k==='mm'?Math.max(cur.mm||0,v):v;if(cur[k]!==nv){cur[k]=nv;ch=true}}
+  if(!ch)return false;D[d]=cur;
+  Object.keys(D).sort().slice(0,-14).forEach(k=>delete D[k]);
+  return true;
+}
+const recent=(n=3)=>{const L=wxLog();return [...Array(n)].map((_,i)=>{const d=add(TODAY,i-n);return L[d]?{d,...L[d]}:null})};
+function recentAdj(){
+  const L=wxLog(),days=[-3,-2,-1,0].map(i=>L[add(TODAY,i)]).filter(Boolean);
+  if(!days.length)return null;
+  const mm=days.reduce((a,x)=>a+(x.mm||0),0);
+  if(mm>=5)return {n:mm>=15?2:1,why:'最近の雨で後ろへ'};
+  if(days.length>=3&&days.every(x=>x.hi>=30&&(x.mm||0)<1))return {n:-1,why:'最近の暑さで前倒し'};
+  return null;
+}
+function wxAdjust(p,due){
+  if(!due||!wxActive())return null;
+  const min=SP[p.sp].min;let d=due<TODAY?TODAY:due,why=null;
+  if(!wxDay(d)&&!recentAdj())return null;
+  const ra=recentAdj();
+  if(ra){const nd=add(d,ra.n);if(nd>=TODAY&&!(ra.n<0&&due<=TODAY)){d=nd;why=ra.why}}
+  if(due>TODAY){
+    const back=[-2,-1,0].map(i=>wxDay(add(d,i))).filter(Boolean);
+    const j=w=>why=why?why+'・'+w:w;
+    if(back.filter(rainy).length>=2){d=add(d,2);j('雨続きで後ろへ')}
+    else if(back.length>=2&&back.every(x=>x.hi>=30&&!rainy(x))){const e=add(d,-1);if(e>TODAY){d=e;j('暑さで前倒し')}}
+    else if(outdoorSeason()&&rainy(wxDay(d))){d=add(d,1);j('雨の日を避けて')}
+  }
+  const x=wxDay(d);
+  if(x&&x.lo<min+2){
+    let ok=null;for(let i=1;i<=6;i++){const y=wxDay(add(d,i));if(!y)break;if(y.lo>=min+2&&y.hi>=min+8){ok=add(d,i);break}}
+    if(ok){d=ok;why='冷え込みを避けて'}else why='冷える日は朝に少量';
+  }
+  return why?{due:d===(due<TODAY?TODAY:due)?due:d,why}:null;
+}
+function wxSave(){try{wx&&!wx.err?localStorage.setItem(WXLS,JSON.stringify(wx)):localStorage.removeItem(WXLS)}catch(_){}}
+const num=v=>typeof v==='number'&&isFinite(v)?v:null;
+function onDaily(r){
+  const list=r&&r.payload&&Array.isArray(r.payload.dailyForecast)?r.payload.dailyForecast:null;
+  if(!list)return;
+  const daily=list.map(it=>{const D=it.day||{},N=it.night||{};
+    return {d:String(it.date||'').slice(0,10),hi:num(D.temperature),lo:num(N.temperature),
+      rp:Math.max(num(D.rainProbabilityValue)||0,num(N.rainProbabilityValue)||0),
+      mm:(num(D.extended?.rainValue)||0)+(num(N.extended?.rainValue)||0),ph:String(D.iconPhrase||'')}})
+    .filter(x=>/^\d{4}-\d\d-\d\d$/.test(x.d)&&x.hi!=null&&x.lo!=null);
+  if(!daily.length)return;
+  wx={...(wx&&wx.key===wxLoc().key?wx:{}),key:wxLoc().key,daily,at:r.cache?.storedAt||Date.now(),err:null};
+  wxSave();const t=daily.find(x=>x.d===TODAY);
+  if(t&&logDay(TODAY,{hi:t.hi,lo:t.lo,ph:t.ph}))return save();
+  render();
+}
+function onCur(r){
+  const c=r&&r.payload&&r.payload.currentConditions;if(!c||!wxOn())return;
+  wx.cur={t:num(c.temperatureValue),ph:String(c.phrase||''),hum:num(c.extended?.humidityValue)};
+  wxSave();
+  const r24=parseFloat(String(c.extended?.precipSummary?.past24Hours||''));
+  if(isFinite(r24)&&logDay(TODAY,{mm:Math.round(r24*10)/10}))return save();
+  render();
+}
+const WX_DENY=['needs_reauth','server_not_connected','selection_required','server_not_found','not_in_manifest','blocked_by_policy','approval_required','consent_required'];
+const WX_OFF=['not_granted','capability_disabled','capability_removed'];
+function wxErr(e){
+  const code=e&&e.code||'upstream_error';
+  if(code==='user_changed')return;
+  if(WX_OFF.includes(code)){mcp=null;wx=null;wxSave();return render()}
+  if(WX_DENY.includes(code)){wxUnsub.forEach(f=>f());wxUnsub=[];wx={key:wxLoc().key,daily:[],err:code};wxSave();return render()}
+  if(wx){wx.err=wxOn()?'stale':code;render()}else{wx={key:wxLoc().key,daily:[],err:code};render()}
+}
+const WXOPT={cache:{staleTime:30*60e3,gcTime:7*864e5}};
+const wxInput=()=>({queryParams:{locationKey:wxLoc().key,unit:'metric',lang:'ja'}});
+function wxWatch(){
+  if(!mcp)return;
+  wxUnsub.forEach(f=>f());const inp=wxInput();
+  wxUnsub=[
+    mcp.watchTool(WXS,'widgets-daily-claude',inp,ev=>ev.type==='data'?onDaily(ev.result):wxErr(ev.error),{...WXOPT,refetchInterval:60*60e3}),
+    mcp.watchTool(WXS,'widgets-current-claude',inp,ev=>{if(ev.type==='data')onCur(ev.result)},{cache:{staleTime:15*60e3,gcTime:864e5},refetchInterval:30*60e3})
+  ];
+}
+async function wxConnect(){
+  if(!mcp)return;
+  wx={...(wx||{}),key:wxLoc().key,err:'loading'};if(!wx.daily)wx.daily=[];render();
+  try{onDaily(await mcp.callTool(WXS,'widgets-daily-claude',wxInput(),WXOPT));wxWatch()}catch(e){wxErr(e)}
+}
+async function wxStart(){
+  if(!mcp)return;
+  const st=perms?await perms.state('mcp:'+WXS).catch(()=>'unavailable'):'prompt';
+  if(st==='unavailable'){mcp=null;wx=null;wxSave();return render()}
+  if(st==='denied'){wx={key:wxLoc().key,daily:[],err:'not_in_manifest'};wxSave();return render()}
+  if(st==='prompt'){if(!wxOn())wx={key:wxLoc().key,daily:[],err:'prompt'};return render()}
+  if(!wxOn())wx={key:wxLoc().key,daily:[],err:'loading'};
+  render();wxWatch();
+}
+async function wxSearch(q){
+  if(!mcp||!q)return;
+  const box=$('#wxres');if(box)box.innerHTML='<span class="spin"></span>';
+  try{
+    const r=await mcp.callTool(WXS,'widgets-search-claude',{queryParams:{query:q}});
+    const res=(r.payload&&Array.isArray(r.payload.results)?r.payload.results:[]).filter(x=>x&&x.locationKey).slice(0,6);
+    if(box)box.innerHTML=res.length?res.map(x=>`<button data-loc="${esc(x.locationKey)}" data-locname="${esc(res.length===1?q:x.name)}">${esc(x.name)}</button>`).join(''):'<p class="hint">見つかりませんでした。ローマ字（例 Sendai）でも試せます</p>';
+  }catch(e){if(box)box.innerHTML=`<p class="hint">${esc(wxMsg(e.code)||'検索できませんでした')}</p>`}
+}
+function wxMsg(code){
+  return ({needs_reauth:'claude.ai の設定 → コネクタで AccuWeather をつなぎ直してください',
+    server_not_connected:'claude.ai の設定 → コネクタで AccuWeather を追加すると、天気で水やりを調整します',
+    server_not_found:'claude.ai の設定 → コネクタで AccuWeather を追加し直してください',
+    selection_required:'AccuWeather が複数つながっています。claude.ai で使う方を選んでください',
+    not_in_manifest:'このページでは天気がオフになっています',
+    consent_required:'天気の利用が許可されていません',
+    blocked_by_policy:'組織の設定で天気が使えません',
+    approval_required:'天気を読むには一度だけ許可が必要です',
+    tool_error:'AccuWeather から取得できませんでした',
+    loading:'天気を読み込み中'})[code]||'';
+}
+function wxCard(){
+  if(!mcp&&!wxOn())return '';
+  if(!wx||(!wxOn()&&(!wx.err||wx.err==='prompt')))
+    return `<div class="wx msg"><span class="meta">天気で水やりを前後させます</span><button class="btn fill pz" data-act2="wxconnect">天気をつなぐ</button></div>`;
+  if(!wxOn()){
+    const btn=wx.err==='approval_required'||wx.err==='consent_required'?'<button class="btn fill pz" data-act2="wxconnect">許可する</button>'
+      :wx.err==='not_in_manifest'&&perms?'<button class="btn pz" data-act2="wxmanage">設定</button>'
+      :['server_unavailable','upstream_error','rate_limited','tool_error','stale'].includes(wx.err)?'<button class="btn pz" data-act2="wxconnect">再読込</button>':'';
+    return `<div class="wx msg"><span class="meta">${wx.err==='loading'?'<span class="spin"></span>':esc(wxMsg(wx.err)||'天気を読めませんでした')}</span>${btn}</div>`;
+  }
+  // 参考：Apple天気の気温の帯（全日の最低〜最高の中で各日の幅を見せる）、Weathergraphの雨の縦棒、
+  // Looks Like Rainの前日比の矢印、Mercury Weatherの天気で変わるグラデーションの空
+  const t=wx.daily.find(x=>x.d===TODAY)||wx.daily[0];
+  const ph=(wx.cur&&wx.cur.ph)||t.ph||'';
+  const at=wx.at?new Date(wx.at):null;
+  const tm=at?`${at.getHours()}:${pad(at.getMinutes())}`:'';
+  const now=wx.cur&&wx.cur.t!=null?Math.round(wx.cur.t):Math.round(t.hi);
+  const hr=new Date().getHours(),night=hr>=18||hr<5;
+  const sky=night?'night':/雪/.test(ph)?'snow':/雨|にわか|霧雨/.test(ph)?'rain':/晴|快晴/.test(ph)&&!/曇/.test(ph)?'sun':/晴/.test(ph)?'part':'cloud';
+  const R=recent(3);
+  const days=[...R.filter(Boolean).map(x=>({...x,past:true})),{...t,today:true},...wx.daily.filter(x=>x.d>TODAY).slice(0,4)];
+  const real=days.filter(x=>!x.none&&x.hi!=null&&x.lo!=null);
+  const mn=Math.min(...real.map(x=>x.lo),now),mx=Math.max(...real.map(x=>x.hi),now),span=Math.max(1,mx-mn);
+  const pc=v=>((v-mn)/span*100).toFixed(1);
+  const tc=v=>v<=0?'#8AB4F8':v<=8?'#7CC7E8':v<=15?'#6DD3B6':v<=22?'#F6C344':v<=28?'#F59E4C':'#EE6A4C';
+  const mmMax=Math.max(5,...days.map(x=>x.mm||0));
+  const rows=days.map((x,k)=>{
+    const lab=x.today?'今日':x.d===add(TODAY,1)?'明日':DOW[parse(x.d).getDay()];
+    if(x.none)return `<div class="wr none" style="--i:${k}"><span class="wd">${lab}</span><span class="wg"></span><span class="wl">—</span><span class="wbar"></span><span class="wh"></span><span class="wrn"></span></div>`;
+    const prev=days[k-1];const dir=prev&&!prev.none&&prev.hi!=null?(x.hi-prev.hi>=3?'up':prev.hi-x.hi>=3?'dn':''):'';
+    // 雨：過去は実際の雨量(mm)、予報は降水確率(%)を縦棒の高さに
+    const rv=x.past?Math.min(1,(x.mm||0)/mmMax):(x.rp||0)/100;
+    const rl=x.past?((x.mm||0)>=0.5?Math.round(x.mm)+'mm':''):((x.rp||0)>=30?x.rp+'%':'');
+    return `<div class="wr${x.past?' past':''}${x.today?' tdy':''}" style="--i:${k}"><span class="wd">${lab}</span>
+      <span class="wg">${x.ph?wGlyph(x.ph):''}</span>
+      <span class="wl">${Math.round(x.lo)}°</span>
+      <span class="wbar"><i style="left:${pc(x.lo)}%;width:${Math.max(4,pc(x.hi)-pc(x.lo))}%;background:linear-gradient(90deg,${tc(x.lo)},${tc(x.hi)})"></i>${x.today?`<b class="nowdot" style="left:${pc(now)}%"></b>`:''}</span>
+      <span class="wh">${Math.round(x.hi)}°${dir?`<em class="${dir}">${dir==='up'?'↑':'↓'}</em>`:''}</span>
+      <span class="wrn">${rv>0.02?`<i style="height:${Math.max(12,Math.round(rv*100))}%"></i>`:''}<small>${rl}</small></span></div>`;
+  }).join('');
+  const why=wxActive()?(()=>{const a=state.plants.map(p=>status(p).w.why).find(w=>/雨|暑|冷/.test(w||''));return a?`水やり：${a}`:'水やりに反映中'})():'室内・表示のみ';
+  return `<div class="wx sky-${sky}">
+    <div class="wnow"><div class="wbig">${now}°</div><div class="wico">${wGlyph(ph)}</div>
+      <div class="wmeta"><b>${esc(ph)}</b><span>${esc(wxLoc().name)}${wx.cur&&wx.cur.hum!=null?`・湿度${wx.cur.hum}%`:''}</span></div></div>
+    <div class="wrows">${rows}</div>
+    <div class="wfoot"><span class="wpill">${why}</span><span>${wx.err==='stale'?'更新できず ':''}${tm}</span></div></div>`;
+}
+
+/* ===== 計算 ===== */
+const env=()=>state.settings.env;
+const grp=p=>SP[p.sp].g;
+function wDays(p,m){
+  const sp=SP[p.sp];
+  if(sp.hardy&&env()==='cold'&&(m===11||m<=1))return 0;
+  const v=TABLE[sp.g][env()].w[m];
+  return v?Math.max(2,Math.round(v*POT[p.pot||'m'].k*sp.k)):0;
+}
+const fDays=(p,m)=>TABLE[grp(p)][env()].f[m];
+const last=a=>a&&a.length?[...a].sort().at(-1):null;
+function scanWater(p,from,lastW){
+  for(let i=1;i<=400;i++){const d=add(from,i);const w=wDays(p,mon(d));if(w&&diff(lastW,d)>=w)return d}
+  return null;
+}
+function nextWater(p,lw=last(p.water),forPlan=false){
+  const rp=last(p.repot);let due,why='';
+  const after=rp&&(!lw||rp>=lw);
+  if(after&&add(rp,REPOT[grp(p)].wait)>=TODAY){
+    due=add(rp,REPOT[grp(p)].wait);why='植え替え後';
+    if(!wDays(p,mon(due)))due=scanWater(p,due,'1900-01-01');
+  }else if(!lw||after){
+    due=wDays(p,mon(TODAY))?TODAY:scanWater(p,TODAY,'1900-01-01');
+  }else due=scanWater(p,lw,lw);
+  if(!forPlan){
+    const a=wxAdjust(p,due);if(a){due=a.due;why=why?why+'・'+a.why:a.why}
+    if(p.snooze&&p.snooze>due&&(!lw||p.snooze>lw)){due=p.snooze;why=why||'様子見'}
+    if(p.pull&&(!lw||p.pull>lw)&&due&&p.pull<due){due=p.pull;why='写真から前倒し'}
+  }
+  return {due,why};
+}
+function nextFert(p,lf=last(p.fert)){
+  const rp=last(p.repot);
+  let earliest=rp&&(!lf||rp>=lf)?add(rp,REPOT[grp(p)].fert):null;
+  if(earliest&&earliest<=TODAY)earliest=null;
+  const base=lf||TODAY;
+  for(let i=lf?1:0;i<=400;i++){
+    const d=add(base,i);const f=fDays(p,mon(d));
+    if(!f)continue;if(earliest&&d<earliest)continue;
+    if(!lf||diff(lf,d)>=f)return {due:d,why:earliest?'植え替え後':''};
+  }
+  return {due:null,why:''};
+}
+function plan(p,days=90){
+  const out=[],end=add(TODAY,days);
+  let lw=last(p.water),n=nextWater(p).due,guard=0;
+  if(n&&n<TODAY)n=TODAY;
+  while(n&&n<=end&&guard++<60){out.push({d:n,t:'w',p});lw=n;n=nextWater(p,lw,true).due}
+  let lf=last(p.fert),f=nextFert(p).due;guard=0;
+  if(f&&f<TODAY)f=TODAY;
+  while(f&&f<=end&&guard++<30){out.push({d:f,t:'f',p});lf=f;f=nextFert(p,lf).due}
+  return out.filter(e=>e.d>=TODAY);
+}
+function status(p){
+  const w=nextWater(p),f=nextFert(p),m=mon(TODAY);
+  const days=w.due?diff(TODAY,w.due):null;
+  const resting=!wDays(p,m)&&days>0;
+  const lw=last(p.water);
+  const span=lw&&w.due?Math.max(1,diff(lw,w.due)):null;
+  const prog=span?Math.min(1,Math.max(0,diff(lw,TODAY)/span)):(days<=0?1:0);
+  return {w,f,days,resting,prog,fdays:f.due?diff(TODAY,f.due):null,due:days!==null&&days<=0&&!resting};
+}
+
+/* ===== 写真 ===== */
+const PH={},photoUrl=ph=>ph?(ph.url||(ph.id&&PH[ph.id])||''):'';
+const lastPhoto=p=>(p.photos||[]).slice().sort((a,b)=>a.date.localeCompare(b.date)).at(-1);
+function shrink(file,max=1400,q=.85){
+  return new Promise((res,rej)=>{
+    const img=new Image();const u=URL.createObjectURL(file);
+    img.onload=()=>{const s=Math.min(1,max/Math.max(img.width,img.height));const c=document.createElement('canvas');
+      c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+      URL.revokeObjectURL(u);c.toBlob(b=>b?res(b):rej(new Error('encode')),'image/jpeg',q)};
+    img.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('load'))};img.src=u;
+  });
+}
+const fileToB=async ph=>{const r=await fetch(photoUrl(ph));if(!r.ok)throw new Error('fetch');return r.blob()};
+
+/* ===== 描画部品 ===== */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ICON={
+  close:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+  prev:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M14.5 6 8.5 12l6 6"/></svg>',
+  next:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="m9.5 6 6 6-6 6"/></svg>',
+};
+function thumbInner(p){const ph=lastPhoto(p);return ph?`<img src="${esc(photoUrl(ph))}" alt="" loading="lazy">`:esc(SP[p.sp].name[0])}
+function thumb(p){return `<span class="thumb">${thumbInner(p)}</span>`}
+function ring(s){
+  const R=21,C=27,gap=.45;
+  const inner=s.resting?`<b class="z">断水</b>`:s.days<=0?`<b class="t ${s.days<0?'late':''}">${s.days<0?'遅れ':'今日'}</b>`:`<b>${s.days}</b><small>日後</small>`;
+  if(s.resting)return `<div class="ring"><svg viewBox="0 0 54 54"><circle cx="27" cy="27" r="${R}" fill="none" stroke="var(--md-sys-color-outline-variant)" stroke-width="4" stroke-linecap="round" stroke-dasharray="1.5 6"/></svg><div class="v"><span>${inner}</span></div></div>`;
+  // 波打つ円の進捗（M3 Expressive の wavy progress）。進んだ分は波、残りは細い直線の円弧
+  const col=s.days<0?'var(--accent)':'var(--md-sys-color-primary)';
+  const prog=Math.min(1,Math.max(.04,s.prog)),end=prog*2*Math.PI,N=Math.max(10,Math.round(prog*120));
+  let d='';for(let i=0;i<=N;i++){const t=end*i/N,r=R+1.5*Math.sin(t*10);d+=(i?'L':'M')+(C+r*Math.cos(t)).toFixed(2)+' '+(C+r*Math.sin(t)).toFixed(2)}
+  let track='';
+  if(prog<1){const a0=end+gap,a1=2*Math.PI-gap;if(a1>a0){const lg=(a1-a0)>Math.PI?1:0;
+    track=`<path d="M${(C+R*Math.cos(a0)).toFixed(2)} ${(C+R*Math.sin(a0)).toFixed(2)}A${R} ${R} 0 ${lg} 1 ${(C+R*Math.cos(a1)).toFixed(2)} ${(C+R*Math.sin(a1)).toFixed(2)}" fill="none" stroke="var(--md-sys-color-secondary-container)" stroke-width="4" stroke-linecap="round"/>`}}
+  return `<div class="ring"><svg viewBox="0 0 54 54">${track}<path class="p" d="${d}" fill="none" stroke="${col}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" pathLength="1" stroke-dasharray="1 1"/></svg><div class="v"><span>${inner}</span></div></div>`;
+}
+const SNZ='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4c2.6 3.2 4.8 5.8 4.8 8.4a4.8 4.8 0 0 1-9.6 0C7.2 9.8 9.4 7.2 12 4Z"/><path d="M4 4l16 16"/></svg>';
+function row(p){
+  const s=status(p);
+  const fz=s.f.due&&s.fdays<=0;
+  if(p.snooze&&p.snooze>TODAY&&s.w.why==='様子見'){s.w.why='湿り'}
+  const tag=s.days<0?`<span class="tag late">${-s.days}日遅れ</span>`
+    :fz?'<span class="tag f">液肥の日</span>'
+    :s.f.due!=null&&s.w.due&&s.f.due<=s.w.due&&!s.resting?'<span class="tag f">次は液肥も</span>'
+    :s.w.why?`<span class="tag${/雨|暑|冷/.test(s.w.why)?' wxt':''}">${s.w.why}</span>`:'';
+  const side=s.due?`<div class="qa"><button class="btn water pz" data-act="water" data-id="${p.id}">水やった</button><button class="snz pz" data-act="snooze" data-id="${p.id}" aria-label="まだ湿ってる" title="まだ湿ってる">${SNZ}</button></div>`:ring(s);
+  const acts=s.due&&fz?`<div class="acts"><button class="btn fert" data-act="both" data-id="${p.id}">液肥も入れた</button></div>`:'';
+  return `<div class="row" data-row="${p.id}"><button class="thumb" data-open="${p.id}" aria-label="${esc(p.name)}を開く">${thumbInner(p)}</button>
+    <button class="info" data-open="${p.id}"><div class="pname">${esc(p.name)}</div>${tag?`<div class="tags">${tag}</div>`:''}</button>
+    ${side}${acts}</div>`;
+}
+let wxOpen=false;
+const wxTc=v=>v<=0?'#8AB4F8':v<=8?'#7CC7E8':v<=15?'#6DD3B6':v<=22?'#F6C344':v<=28?'#F59E4C':'#EE6A4C';
+const DROP='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5c3.2 4 6 7.3 6 10.6A6 6 0 0 1 6 14.1c0-3.3 2.8-6.6 6-10.6Z" fill="currentColor"/></svg>';
+// 押さなくても見える天気：今の気温・今日の最低〜最高の帯・この先の雨（または天気の言葉）
+function wxChip(){
+  if(!wxOn()||!wx||!wx.daily)return '';
+  const t=wx.daily.find(x=>x.d===TODAY)||wx.daily[0];
+  const now=wx.cur&&wx.cur.t!=null?Math.round(wx.cur.t):Math.round(t.hi);
+  const ph=(wx.cur&&wx.cur.ph)||t.ph||'';const hr=new Date().getHours();const sk=hr>=18||hr<5?'#7A6FA8':/雨|雪/.test(ph)?'#9FB3CC':/晴/.test(ph)?'#FFD27A':'#CBD3DE';
+  const lo=Math.round(Math.min(t.lo,now)),hi=Math.round(Math.max(t.hi,now)),pos=hi>lo?((now-lo)/(hi-lo)*100).toFixed(0):50;
+  const rain=[t,...wx.daily.filter(x=>x.d>TODAY).slice(0,3)].find(x=>(x.rp||0)>=50);
+  const rl=rain?(rain.d===TODAY?'今日':rain.d===add(TODAY,1)?'明日':DOW[parse(rain.d).getDay()]+'曜'):'';
+  return `<button class="wpeek pz" style="--sky1:${sk}" data-wx aria-expanded="${wxOpen}" aria-label="天気をくわしく">
+    <span class="wchip">${wGlyph(ph)}<b>${now}°</b>${wxActive()?'<i class="on"></i>':''}</span>
+    <span class="wmini"><small>${Math.round(t.lo)}°</small><i class="mbar" style="background:linear-gradient(90deg,${wxTc(lo)},${wxTc(hi)})"><b class="nowdot" style="left:${pos}%"></b></i><small>${Math.round(t.hi)}°</small></span>
+    ${rain?`<span class="wrain">${DROP}${rl} ${rain.rp}%</span>`:`<span class="wrain dry">${esc(ph)}</span>`}
+  </button>`;
+}
+// 天気の窓：チップの位置と形から滑り出て広がる（AI会社 案件2026-11-26T12-42-03-608Z のA案）
+const WX_SLIDE='cubic-bezier(.3,1.35,.5,1)',WX_SHAPE='cubic-bezier(.2,.8,.2,1)',WX_BACK='cubic-bezier(.4,0,.2,1)',WX_POP='cubic-bezier(.3,1.6,.5,1)';
+const WX_FULL='inset(0px 0px 0px 0px round 28px)';
+let wxRun=[],wxTimer=0,wxSeq=0;
+function wxToggle(){
+  const wrap=document.querySelector('.wxwrap');if(!wrap){wxOpen=!wxOpen;return render()}
+  const wx=wrap.querySelector('.wx'),chip=document.querySelector('.wpeek .wchip'),rows=[...wx.querySelectorAll('.wr')];
+  const open=!wrap.classList.contains('open'),mid=wrap.classList.contains('run'),seq=++wxSeq,css=e=>getComputedStyle(e);
+  const ro=rows.map(r=>css(r).opacity);
+  const now=mid?{h:wrap.getBoundingClientRect().height,mb:css(wrap).marginBottom,t:css(wx).transform,c:css(wx).clipPath,o:css(wx).opacity,co:css(chip).opacity,ct:css(chip).transform}:null;
+  clearTimeout(wxTimer);wxRun.forEach(a=>a.cancel());wxRun=[];
+  wxOpen=open;wrap.classList.toggle('open',open);wrap.inert=!open;
+  document.querySelectorAll('[data-wx]').forEach(b=>b.setAttribute('aria-expanded',open));
+  if(reduceMo()){wrap.classList.remove('run','anim','wait');return}
+  wrap.classList.add('run');
+  const X=wx.getBoundingClientRect(),W=wx.offsetWidth,H=wx.offsetHeight;
+  const r=chip.getBoundingClientRect(),cw=r.width,ch=r.height;
+  const dx=r.right-X.right,dy=r.top-X.top;
+  const small=`inset(0px 0px ${(H-ch).toFixed(1)}px ${(W-cw).toFixed(1)}px round ${(ch/2).toFixed(1)}px)`;
+  const away=`translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
+  const f=now||(open?{h:0,mb:'0px',t:away,c:small,o:0,co:1,ct:'none'}:{h:H,mb:'20px',t:'none',c:WX_FULL,o:1,co:1,ct:'none'});
+  if(f.c==='none')f.c=WX_FULL;if(f.t==='none')f.t='translate(0px, 0px)';if(f.ct==='none')f.ct='scale(1)';
+  const a=(el,k,o)=>wxRun.push(el.animate(k,{fill:'both',...o}));
+  if(open){
+    const s={duration:440,easing:WX_SHAPE};
+    a(wrap,[{height:f.h+'px',marginBottom:f.mb},{height:H+'px',marginBottom:'20px'}],s);
+    a(wx,[{clipPath:f.c},{clipPath:WX_FULL}],s);
+    a(wx,[{transform:f.t},{transform:'translate(0px, 0px)'}],{duration:520,easing:WX_SLIDE});
+    a(wx,[{opacity:f.o},{opacity:1}],{duration:90});
+    if(mid){
+      a(chip,[{opacity:f.co,transform:f.ct},{opacity:1,transform:'scale(1)'}],{duration:120});
+      wrap.classList.remove('wait');rows.forEach((el,i)=>a(el,[{opacity:ro[i]},{opacity:1}],{duration:160}));
+    }else{
+      a(chip,[{opacity:1,transform:'scale(1)',offset:0},{opacity:0,transform:'scale(.8)',offset:90/460},
+        {opacity:0,transform:'scale(.8)',offset:280/460,easing:WX_POP},{opacity:1,transform:'scale(1)',offset:1}],{duration:460});
+      wrap.classList.remove('anim');wrap.classList.add('wait');
+      wxTimer=setTimeout(()=>{wrap.classList.remove('wait');void wrap.offsetWidth;wrap.classList.add('anim')},80);
+    }
+  }else{
+    const s={duration:260,delay:40,easing:WX_BACK};
+    wrap.classList.remove('wait');
+    rows.forEach((el,i)=>a(el,[{opacity:ro[i]},{opacity:0}],{duration:100}));
+    a(wrap,[{height:f.h+'px',marginBottom:f.mb},{height:'0px',marginBottom:'0px'}],s);
+    a(wx,[{clipPath:f.c},{clipPath:small}],s);
+    a(wx,[{transform:f.t},{transform:away}],s);
+    a(wx,[{opacity:f.o},{opacity:0}],{duration:90,delay:250});
+    const J=680,k=ms=>ms/J;
+    a(chip,[{opacity:f.co,transform:f.ct,offset:0},{opacity:f.co,transform:'scale(1)',offset:k(120)},{opacity:0,transform:'scale(.6)',offset:k(200)},
+      {opacity:0,transform:'scale(.6)',offset:k(250),easing:'cubic-bezier(.2,.9,.3,1)'},{opacity:1,transform:'scale(1.18,.86)',offset:k(340),easing:'ease-in-out'},
+      {transform:'scale(.9,1.1)',offset:k(430),easing:'ease-in-out'},{transform:'scale(1.06,.95)',offset:k(520),easing:'ease-in-out'},
+      {transform:'scale(.98,1.02)',offset:k(600),easing:'ease-in-out'},{opacity:1,transform:'scale(1)',offset:1}],{duration:J});
+  }
+  Promise.all(wxRun.map(x=>x.finished)).then(()=>{
+    if(seq!==wxSeq)return;
+    wrap.classList.remove('run');if(!open)wrap.classList.remove('anim');
+    wxRun.forEach(x=>x.cancel());wxRun=[];
+  }).catch(()=>{});
+}
+
+let view='home',calMonth=TODAY.slice(0,7),calSel=TODAY,guideG='agave';
+function render(){
+  const d=parse(TODAY);
+  $('#todayLabel').textContent=`${pad(d.getMonth()+1)}.${pad(d.getDate())} ${DOW[d.getDay()]}`;
+  ({home:renderHome,cal:renderCal,set:renderSet})[view]();
+  if(view==='home'){rollHero();applyFx()}
+}
+function renderHome(){
+  const el=$('#v-home');
+  if(!state.plants.length){
+    el.innerHTML=`<div class="empty"><h2>育てている株を<br>登録してください</h2>
+      <div class="stack"><button class="btn fill full" data-quick="titanota">チタノタを追加</button>
+      <button class="btn full" data-quick="gracilius">グラキリスを追加</button>
+      <button class="btn text full" data-act="demo">見本の株で試す</button></div></div>`;
+    return;
+  }
+  const rows=state.plants.map(p=>({p,s:status(p)}));
+  const now=rows.filter(r=>r.s.due);
+  const later=rows.filter(r=>!r.s.due).sort((a,b)=>(a.s.w.due||'9').localeCompare(b.s.w.due||'9'));
+  const fertNow=rows.filter(r=>r.s.due&&r.s.f.due&&r.s.fdays<=0).length;
+  const next=later.find(r=>!r.s.resting);
+  const m=mon(TODAY);
+  const hero=now.length
+    ?`<div class="big">${now.length}<small>株</small></div>${fertNow?`<div class="cap"><b class="acc">液肥 ${fertNow}</b></div>`:''}`
+    :next&&next.s.days<30?`<div class="big">${next.s.days}<small>日後</small></div><div class="cap"><b>${esc(next.p.name)}</b></div>`
+    :(()=>{const r=later.filter(x=>x.s.w.due).sort((a,b)=>a.s.w.due.localeCompare(b.s.w.due))[0];
+      if(!r)return `<div class="big">0<small>株</small></div><div class="cap">断水の季節</div>`;
+      const d=parse(r.s.w.due);return `<div class="big">${d.getMonth()+1}<small>月から</small></div><div class="cap">${r.s.resting?'断水中':'しばらく休み'}<br>次は <b>${esc(r.p.name)}</b></div>`})();
+  const gs=[...new Set(state.plants.map(grp))];
+  const chip=wxChip();
+  el.innerHTML=`<div class="hero">${hero}${chip}</div>`+(chip?`<div class="wxwrap${wxOpen?' open':''}"${wxOpen?'':' inert'}><div class="wxin">${wxCard()}</div></div>`:wxCard())+
+    (now.length?`<p class="label">今日</p><div class="list">${now.map(r=>row(r.p)).join('')}</div>`:'')+
+    (later.length?`<p class="label">これから</p><div class="list">${later.map(r=>row(r.p)).join('')}</div>`:'');
+}
+function renderCal(){
+  const [y,mo]=calMonth.split('-').map(Number);
+  const first=new Date(y,mo-1,1),start=new Date(first);start.setDate(1-first.getDay());
+  const evs={};const put=(d,e)=>{(evs[d]=evs[d]||[]).push(e)};
+  state.plants.forEach(p=>{
+    (p.water||[]).forEach(d=>put(d,{t:'w',p,done:1}));
+    (p.fert||[]).forEach(d=>put(d,{t:'f',p,done:1}));
+    (p.repot||[]).forEach(d=>put(d,{t:'r',p,done:1}));
+    plan(p,150).forEach(e=>{if(!(evs[e.d]||[]).some(x=>x.done&&x.t===e.t&&x.p===p))put(e.d,e)});
+  });
+  let cells='';
+  for(let i=0;i<42;i++){
+    const d=new Date(start);d.setDate(start.getDate()+i);const k=key(d);
+    if(i===35&&d.getMonth()!==mo-1)break;
+    const es=evs[k]||[];const types=['w','f','r'].filter(t=>es.some(e=>e.t===t));
+    const dots=types.map(t=>`<i class="dot ${t} ${es.some(e=>e.t===t&&e.done)?'':'plan'}"></i>`).join('');
+    cells+=`<button class="day ${d.getMonth()!==mo-1?'out':''} ${k===TODAY?'today':''} ${k===calSel?'sel':''}" data-day="${k}" aria-label="${fmt(k)}"><span>${d.getDate()}</span><span class="dots">${dots}</span></button>`;
+  }
+  const sel=(evs[calSel]||[]).sort((a,b)=>a.t.localeCompare(b.t));
+  const names={w:'水やり',f:'液肥',r:'植え替え'};
+  $('#v-cal').innerHTML=`<div class="calhead"><div><div class="y">${y}</div><div class="m">${pad(mo)}</div></div><div class="calnav"><button data-cal="-1" aria-label="前の月">${ICON.prev}</button><button data-cal="1" aria-label="次の月">${ICON.next}</button></div></div>
+    <div class="calcard"><div class="grid">${[...DOW].map(c=>`<div class="dow">${c}</div>`).join('')}${cells}</div></div>
+    <div class="legend"><span><i class="dot w"></i>水やり</span><span><i class="dot f"></i>液肥</span><span><i class="dot r"></i>植え替え</span><span><i class="dot w plan"></i>予定</span></div>
+    <p class="label">${fmt(calSel)}</p>
+    <div class="daylist">${sel.length?sel.map(e=>`<button class="ev" data-open="${e.p.id}">${thumb(e.p)}<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(e.p.name)}</span><span class="k ${e.t} ${e.done?'':'plan'}">${names[e.t]}${e.done?'':'　予定'}</span></button>`).join(''):'<p class="hint">予定なし</p>'}</div>`;
+}
+function renderSet(){
+  const s=state.settings;
+  $('#v-set').innerHTML=`<div style="height:18px"></div>
+  <div class="setcard"><p class="label" style="margin-left:0">色</p>
+    <div class="swatches">${THEMES.map(([k,n,c])=>`<button data-color="${k}" aria-pressed="${(s.color||'sky')===k}" style="--sw:${c}"><i></i>${n}</button>`).join('')}</div>
+    <div class="chips" style="margin-top:16px">${[['auto','端末に合わせる'],['light','明るい'],['dark','暗い']].map(([k,n])=>`<button data-mode="${k}" aria-pressed="${(s.mode||'auto')===k}">${n}</button>`).join('')}</div></div>
+  <div class="setcard"><p class="label" style="margin-left:0">冬の置き場</p>
+    <div class="chips" style="margin-top:12px"><button data-env="led" aria-pressed="${s.env==='led'}">室内LED・15℃以上</button><button data-env="cold" aria-pressed="${s.env==='cold'}">無加温・屋外</button></div></div>
+  ${mcp?`<div class="setcard"><p class="label" style="margin-left:0">天気の地点</p>
+    <p>${esc(wxLoc().name)}の予報で、雨続き・猛暑・冷え込みのときに水やり日を前後させます。室内LEDの冬は表示だけです。<br><small>天気データ：<a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a>（CC BY 4.0）</small></p>
+    <div class="wxq"><input class="input" id="wxq" placeholder="地名（例 仙台）" enterkeyhint="search"><button class="btn pz" id="wxgo">探す</button></div>
+    <div class="chips" id="wxres" style="margin-top:10px"></div></div>`:''}
+  <div class="setcard"><p class="label" style="margin-left:0">カレンダーに通知</p>
+    <p>60日分の予定をiPhoneのカレンダーへ。</p>
+    ${(()=>{const i=icsState();return `<p class="icsst ${i.stale?'stale':''}">${i.txt}</p>`})()}
+    <label class="field"><span>時刻</span><select id="hour">${[6,7,8,9,12,18,19,20,21].map(h=>`<option value="${h}" ${h===s.hour?'selected':''}>${h}:00</option>`).join('')}</select></label>
+    <button class="btn fill full" id="ics">${icsState().stale?'入れ直す':'カレンダーに入れる'}</button></div>
+  <div class="setcard"><p class="label" style="margin-left:0">データの引っ越し</p>
+    <p>植物と記録を文字にしてコピーします。もう一方のみずどきの「取り込む」に貼ると移せます。写真は移りません。</p>
+    <button class="btn line full" id="expData">コピーする</button>
+    <textarea class="input mv" id="impTxt" rows="3" placeholder="コピーした文字をここに貼る" autocomplete="off" spellcheck="false"></textarea>
+    <button class="btn line full" id="impData">取り込む</button></div>
+  <div class="setcard"><p class="label" style="margin-left:0">保存先</p><p style="margin-bottom:0">${store?'あなたのアカウント':'この端末のブラウザ'}</p></div>
+  <p class="note">水やり・液肥の間隔は、仙台の気候を基準にした目安です。品種と鉢で伸び縮みします。<br>参考：<a href="https://andplants.jp/blogs/magazine/pachypodiumgracilius" target="_blank" rel="noopener">AND PLANTS</a> · <a href="https://botanique.jp/cultivation/plt00332" target="_blank" rel="noopener">BOTANIQUE</a> · <a href="https://kaijupapalife63.com/titanota-growing-summary/" target="_blank" rel="noopener">チタノタの育て方まとめ</a> · <a href="https://plantschain.com/agave-watering-guide/" target="_blank" rel="noopener">アガベの水やりガイド</a> · <a href="https://pukubook.jp/en/genus/Pachypodium" target="_blank" rel="noopener">PUKUBOOK</a></p>`;
+}
+
+/* ===== シート ===== */
+function sheet(html,keep){
+  const st=keep?($('.sheet')?.scrollTop||0):0;
+  $('#sheetRoot').innerHTML=`<div class="scrim" id="scrim" ${keep?'style="animation:none"':''}><div class="sheet ${keep?'still':''}" role="dialog" aria-modal="true"><div class="top"><span class="grab"></span><button data-close aria-label="閉じる">${ICON.close}</button></div>${html}</div></div>`;
+  if(st)$('.sheet').scrollTop=st;
+  $('#scroller').style.overflowY='hidden';
+}
+function closeSheet(){
+  const sc=$('#scrim');$('#sheetRoot').dataset.pid='';$('#scroller').style.overflowY='';
+  if(!sc)return;
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(reduce){$('#sheetRoot').innerHTML='';return}
+  sc.classList.add('closing');setTimeout(()=>{if(sc.isConnected)$('#sheetRoot').innerHTML=''},230);
+}
+function varGrid(sel,attr){
+  return ['agave','pachy'].map(g=>`<p class="vlabel">${g==='agave'?'アガベ':'パキポディウム'}</p><div class="chips">${Object.entries(SP).filter(([k,v])=>v.g===g).map(([k,v])=>`<button data-${attr}="${k}" aria-pressed="${k===sel}">${v.name}${v.sub?`<small>${v.sub}</small>`:''}</button>`).join('')}</div>`).join('');
+}
+function potOpts(sel,attr){return `<div class="chips">${Object.entries(POT).map(([k,v])=>`<button data-${attr}="${k}" aria-pressed="${k===sel}">${v.label}</button>`).join('')}</div>`}
+let draft=null;
+function openAdd(sp='titanota'){
+  draft={sp,pot:'m'};
+  sheet(`<div class="body"><h2 style="margin-top:4px;margin-bottom:22px">株を追加</h2>
+    <label class="field"><span>名前</span><input id="f-name" placeholder="白鯨" maxlength="30"></label>
+    <div class="field"><span>品種</span>${varGrid(sp,'sp')}</div>
+    <div class="field"><span>鉢</span>${potOpts('m','pot')}</div>
+    <label class="field"><span>最後に水をあげた日</span><input type="date" id="f-water" max="${TODAY}"></label>
+    <label class="field"><span>最後に植え替えた日</span><input type="date" id="f-repot" max="${TODAY}"></label>
+    <button class="btn fill full" id="f-save">追加</button></div>`);
+}
+let viewPhoto=null,diagBusy=false;
+function openPlant(id,keepPhoto){
+  const p=state.plants.find(x=>x.id===id);if(!p)return;
+  const s=status(p),m=mon(TODAY),g=grp(p);
+  const photos=(p.photos||[]).slice().sort((a,b)=>b.date.localeCompare(a.date));
+  if(!keepPhoto)viewPhoto=photos[0]||null;
+  const ph=viewPhoto;
+  const hist=[...(p.water||[]).map(d=>({d,t:'water',n:'水やり'})),...(p.fert||[]).map(d=>({d,t:'fert',n:'液肥'})),...(p.repot||[]).map(d=>({d,t:'repot',n:'植え替え'})),...(p.wet||[]).map(d=>({d,t:'wet',n:'まだ湿ってた'}))].sort((a,b)=>b.d.localeCompare(a.d)).slice(0,20);
+  const wTxt=s.resting?`<b class="mut">${fmtS(s.w.due)}〜</b>`:s.days<0?`<b class="acc">${-s.days}日遅れ</b>`:s.days===0?`<b class="w">今日</b>`:`<b class="w">${fmtS(s.w.due)}</b>`;
+  const lw=last(p.water);
+  const dg=p.diag;
+  const canDiag=sampler&&sampleImages&&ph;
+  const vLabel={earlier:'水を前倒し',asis:'このままでよい',later:'水を遅らせる'};
+  sheet(`<div class="photo">${ph?`<img src="${esc(photoUrl(ph))}" alt="${esc(p.name)}の写真"><span class="pd">${fmtS(ph.date)}</span>`:`<div class="ph">${esc(SP[p.sp].name[0])}</div>`}</div>
+  <div class="body">
+    <h2>${esc(p.name)}</h2>
+    <p class="sub">${esc(spName(p.sp))}・${PHASE[g][m]}・${SP[p.sp].min}℃以上</p>
+    <div class="stats"><div><small>次の水</small>${wTxt}</div><div><small>次の液肥</small>${s.f.due?`<b class="f">${s.fdays<=0?'今日':fmtS(s.f.due)}</b>`:'<b class="mut">休み</b>'}</div><div><small>前回の水</small><b>${lw?fmtS(lw):'—'}</b></div></div>
+    <p class="hint">${TIP[g][env()][m]}</p>
+
+    <div class="sec"><p class="label">記録</p>
+    <input type="date" id="r-date" value="${TODAY}" max="${TODAY}" class="input" aria-label="記録する日">
+    <div class="recbtns"><button class="btn water" data-rec="water">水やり</button><button class="btn fert" data-rec="fert">液肥</button><button class="btn" data-rec="repot">植え替え</button></div></div>
+
+    <div class="sec"><p class="label">写真</p>
+      ${photos.length>1?`<div class="photos">${photos.slice(0,10).map(x=>`<button data-ph="${esc(x.id||x.url)}" class="${ph&&(x.id||x.url)===(ph.id||ph.url)?'on':''}" aria-label="${fmt(x.date)}の写真"><img src="${esc(photoUrl(x))}" alt="" loading="lazy"></button>`).join('')}</div>`:''}
+      <div style="display:grid;gap:8px">
+      ${assets?`<button class="btn line full" id="addPhoto">${photos.length?'写真を追加':'今の状態を撮る'}</button>`:`<p class="hint">写真はこの画面では保存できません</p>`}
+      ${canDiag?`<button class="btn fill full" id="diagBtn" ${diagBusy?'disabled':''}>${diagBusy?'<span class="spin"></span>見ています':'写真から状態を見てもらう'}</button>`:''}</div>
+      ${dg?`<div class="diag"><span class="v ${dg.water}">${vLabel[dg.water]||''}</span><div class="h">${esc(dg.headline)}</div>
+        ${dg.points&&dg.points.length?`<ul>${dg.points.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
+        <div>${esc(dg.advice)}</div>
+        ${dg.water!=='asis'&&!dg.applied?`<button class="btn fill full" id="applyDiag" style="margin-top:16px">予定に反映する</button>`:''}
+        <div class="dm">${fmtS(dg.date)} の写真${dg.applied?'・反映済み':''}</div></div>`:''}
+    </div>
+
+    <div class="sec"><p class="label">品種</p>${varGrid(p.sp,'esp')}</div>
+    <div class="sec"><p class="label">鉢</p>${potOpts(p.pot||'m','epot')}</div>
+
+    <div class="sec"><p class="label">履歴</p>
+    ${hist.length?`<div class="hist">${hist.map(h=>`<div><span><span class="d">${fmt(h.d)}</span>${h.n}</span><button data-del="${h.t}|${h.d}">消す</button></div>`).join('')}</div>`:'<p class="hint">まだ記録なし</p>'}</div>
+    <div class="sec"><button class="btn text full" id="delPlant" style="color:var(--accent)">この株を消す</button></div>
+  </div>`,keepPhoto);
+  $('#sheetRoot').dataset.pid=id;
+}
+
+/* ===== 写真診断 ===== */
+async function diagnose(p){
+  const ph=viewPhoto;if(!ph||!sampler)return;
+  diagBusy=true;openPlant(p.id,true);
+  try{
+    const blob=await fileToB(ph);
+    const small=await shrink(blob,1024,.8);
+    const s=status(p),m=mon(TODAY);
+    const info={品種:spName(p.sp)+' / '+SP[p.sp].latin,育成地:'宮城県仙台市',冬の置き場:env()==='led'?'室内LED・室温15℃以上':'無加温・屋外',今日:TODAY,撮影日:ph.date,
+      今の時期:PHASE[grp(p)][m],鉢:POT[p.pot||'m'].label,前回の水やり:last(p.water)||'記録なし',アプリが出した次の水やり:s.w.due,
+      この時期の標準の間隔_日:wDays(p,m)||'断水期',前回の植え替え:last(p.repot)||'記録なし',前回の液肥:last(p.fert)||'記録なし'};
+    const prompt=`あなたは塊根植物とアガベに詳しい園芸家です。添付の写真は次の株です。\n${JSON.stringify(info,null,1)}\n\n写真から葉・幹・土の状態を見て、水やりの予定を調整すべきか判断してください。見えないことは推測で断定しないでください。日本語で、次のJSONだけを返してください。\n{"headline":"状態を一言（20字以内）","points":["写真から分かったこと（各30字以内、2〜3個）"],"water":"earlier か asis か later","shift_days":数値(遅らせるなら1〜14、前倒しなら0),"advice":"次にやること（60字以内）"}`;
+    const r=await sampler.json(prompt,{images:[small],modelTier:'default'});
+    p.diag={date:ph.date,headline:String(r.headline||'').slice(0,40),points:(Array.isArray(r.points)?r.points:[]).slice(0,3).map(x=>String(x).slice(0,60)),
+      water:['earlier','asis','later'].includes(r.water)?r.water:'asis',shift:Math.max(0,Math.min(14,Number(r.shift_days)||0)),advice:String(r.advice||'').slice(0,120),applied:false};
+    diagBusy=false;save();openPlant(p.id,true);
+  }catch(e){
+    diagBusy=false;openPlant(p.id,true);
+    const c=e&&e.code;
+    toast(c==='not_granted'?'写真を送る許可がありません':c==='rate_limited'?'少し時間をおいてください':c==='image_rejected'?'この写真は読み込めませんでした':'うまく見られませんでした');
+  }
+}
+
+/* ===== 操作 ===== */
+const uid=()=>Math.random().toString(36).slice(2,9);
+function rec(p,t,d){p[t]=p[t]||[];if(!p[t].includes(d))p[t].push(d);if(t==='water'){p.snooze=null;p.pull=null}}
+let toastT,undoFn=null;
+function toast(t,undo){clearTimeout(toastT);let el=$('.toast');if(!el){el=document.createElement('div');el.className='toast';el.setAttribute('role','status');document.body.append(el)}
+  el.textContent=t;undoFn=undo||null;
+  if(undo){const b=document.createElement('button');b.className='undo';b.textContent='取り消す';b.dataset.undo='1';el.append(b)}
+  toastT=setTimeout(()=>{el.remove();undoFn=null},undo?5000:2400)}
+function setView(v){
+  view=v;const tb=[...document.querySelectorAll('.tabbar button')];tb.forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));
+  const hb=tb.find(b=>b.dataset.v===v);if(hb&&setView.ready){hb.classList.remove('hop');void hb.offsetWidth;hb.classList.add('hop')}setView.ready=true;
+  const pi=$('#tabPill');if(pi)pi.style.transform=`translateX(${tb.findIndex(b=>b.dataset.v===v)*100}%)`;
+  document.querySelectorAll('section.view').forEach(s=>s.hidden=s.id!=='v-'+v);
+  try{localStorage.setItem(LS+'.view',v)}catch(_){}
+  $('#scroller').scrollTop=0;render();
+}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button,#scrim');if(!t)return;
+  if(t.id==='scrim'){if(e.target===t)closeSheet();return}
+  if(t.closest('.tabbar'))return setView(t.dataset.v);
+  if(t.dataset.undo){const f=undoFn;undoFn=null;clearTimeout(toastT);$('.toast')?.remove();return f&&f()}
+  if(t.id==='addBtn')return openAdd();
+  if(t.dataset.act2==='wxconnect'){splash(t,e);return wxConnect()}
+  if(t.dataset.act2==='wxmanage'){perms&&perms.manage().then(()=>wxStart()).catch(()=>toast('この画面右上の権限メニューから AccuWeather をオンにしてください'));return}
+  if(t.id==='expData'){
+    const txt=JSON.stringify({app:'mizudoki',v:1,at:new Date().toISOString(),state:{...state,plants:state.plants.map(p=>({...p,photos:[],diag:null}))}});
+    const ta=$('#impTxt');const fb=()=>{if(ta){ta.value=txt;ta.focus();ta.select()}toast('選ばれた文字をコピーしてください')};
+    try{navigator.clipboard.writeText(txt).then(()=>toast('コピーしました。もう一方で貼り付けてください'),fb)}catch(_){fb()}
+    return}
+  if(t.id==='impData'){
+    let d=null;try{d=JSON.parse(($('#impTxt').value||'').trim())}catch(_){}
+    const s=d&&d.state?d.state:d;
+    if(!s||!Array.isArray(s.plants))return toast('みずどきのデータとして読めませんでした');
+    if(!t.dataset.confirm){t.dataset.confirm=1;t.textContent=`今の植物を${s.plants.length}株で置き換える（もう一度押す）`;return}
+    const nx=JSON.parse(JSON.stringify(s));nx.settings={env:'led',hour:8,...(nx.settings||{})};
+    if(nx.settings.wxLoc&&!locOk(String(nx.settings.wxLoc.key||'')))delete nx.settings.wxLoc;
+    if(nx.wxlog&&!locOk(String(nx.wxlog.key||'')))delete nx.wxlog;
+    nx.plants.forEach(p=>{p.photos=(p.photos||[]).filter(x=>x&&photoUrl(x))});
+    state=nx;fix();applyTheme();wx=null;wxSave();save();if(mcp)wxConnect();
+    return toast(`${state.plants.length}株を取り込みました`)}
+  if(t.id==='wxgo')return wxSearch($('#wxq').value.trim());
+  if(t.dataset.loc){state.settings.wxLoc={key:t.dataset.loc,name:t.dataset.locname||t.textContent};wx=null;wxSave();save();toast(`天気の地点：${state.settings.wxLoc.name}`);return wxConnect()}
+  if(t.dataset.quick)return openAdd(t.dataset.quick);
+  if(t.hasAttribute('data-wx'))return wxToggle();
+  if(t.dataset.open)return openPlant(t.dataset.open);
+  if(t.hasAttribute('data-close'))return closeSheet();
+  const act=t.dataset.act;
+  if(act==='demo'){
+    state.plants=[
+      {id:uid(),name:'白鯨（見本）',sp:'titanota',pot:'m',water:[add(TODAY,-15)],fert:[],repot:[add(TODAY,-200)],photos:[]},
+      {id:uid(),name:'グラキリス（見本）',sp:'gracilius',pot:'s',water:[add(TODAY,-24)],fert:[add(TODAY,-60)],repot:[],photos:[]},
+      {id:uid(),name:'笹の雪（見本）',sp:'victoriae',pot:'s',water:[add(TODAY,-3)],fert:[],repot:[],photos:[]},
+    ];save();return toast('見本を入れました。株を開くと消せます')}
+  if(act){const p=state.plants.find(x=>x.id===t.dataset.id);if(!p)return;
+    if((act==='water'||act==='both')&&!t.dataset.go){t.dataset.go=1;splash(t,e);drops(t,act==='both'?['var(--water)','var(--fert)']:['var(--water)','var(--pri)','var(--water)']);const r=t.closest('.row');if(r){r.classList.remove('jelly');void r.offsetWidth;r.classList.add('jelly')}setTimeout(()=>t.click(),420);return}
+    const snap=JSON.stringify(p);
+    const undo=()=>{const i=state.plants.findIndex(x=>x.id===p.id);if(i<0)return;state.plants[i]=JSON.parse(snap);save();toast('取り消しました')};
+    if(act==='water'||act==='both')fx={id:p.id,cls:'fresh'};
+    if(act==='snooze')fx={id:p.id,cls:'nope'};
+    if(act==='water'){rec(p,'water',TODAY);toast(`${p.name}：水やりを記録`,undo)}
+    if(act==='both'){rec(p,'water',TODAY);rec(p,'fert',TODAY);toast(`${p.name}：水やり＋液肥を記録`,undo)}
+    if(act==='snooze'){p.snooze=add(TODAY,2);p.wet=p.wet||[];if(!p.wet.includes(TODAY))p.wet.push(TODAY);toast('湿ってた、と記録。2日後にまた出します',undo)}
+    return save()}
+  if(t.dataset.cal){const[y,m]=calMonth.split('-').map(Number);calMonth=key(new Date(y,m-1+Number(t.dataset.cal),1)).slice(0,7);return render()}
+  if(t.dataset.day){calSel=t.dataset.day;calMonth=calSel.slice(0,7);return render()}
+  if(t.dataset.env){state.settings.env=t.dataset.env;return save()}
+  if(t.dataset.color){if((state.settings.color||'sky')!==t.dataset.color)setTheme({color:t.dataset.color},e);return}
+  if(t.dataset.mode){if((state.settings.mode||'auto')!==t.dataset.mode)setTheme({mode:t.dataset.mode},e);return}
+  if(t.id==='ics')return exportIcs();
+  if(t.dataset.sp){draft.sp=t.dataset.sp;t.closest('.field').querySelectorAll('[data-sp]').forEach(b=>b.setAttribute('aria-pressed',b===t));return}
+  if(t.dataset.pot){draft.pot=t.dataset.pot;t.parentNode.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===t));return}
+  if(t.id==='f-save'){
+    const name=$('#f-name').value.trim()||SP[draft.sp].name+' '+(state.plants.filter(p=>p.sp===draft.sp).length+1);
+    const w=$('#f-water').value,r=$('#f-repot').value;
+    const p={id:uid(),name,sp:draft.sp,pot:draft.pot,water:w?[w]:[],fert:[],repot:r?[r]:[],photos:[]};
+    state.plants.push(p);closeSheet();save();toast(`${name}を追加しました`);return}
+  const pid=$('#sheetRoot').dataset.pid,p=state.plants.find(x=>x.id===pid);
+  if(!p)return;
+  if(t.dataset.rec){const d=$('#r-date').value||TODAY;rec(p,t.dataset.rec,d);save();openPlant(pid,true);return toast({water:'水やり',fert:'液肥',repot:'植え替え'}[t.dataset.rec]+'を記録')}
+  if(t.dataset.del){const[k,d]=t.dataset.del.split('|');p[k]=(p[k]||[]).filter(x=>x!==d);save();return openPlant(pid,true)}
+  if(t.dataset.epot){p.pot=t.dataset.epot;save();return openPlant(pid,true)}
+  if(t.dataset.esp){p.sp=t.dataset.esp;save();return openPlant(pid,true)}
+  if(t.dataset.ph){viewPhoto=(p.photos||[]).find(x=>(x.id||x.url)===t.dataset.ph)||viewPhoto;return openPlant(pid,true)}
+  if(t.id==='addPhoto'){$('#fileIn').value='';return $('#fileIn').click()}
+  if(t.id==='diagBtn')return diagnose(p);
+  if(t.id==='applyDiag'&&p.diag){
+    if(p.diag.water==='earlier'){p.pull=TODAY;p.snooze=null}
+    else if(p.diag.water==='later'){p.snooze=add(TODAY,Math.max(1,p.diag.shift||3));p.pull=null}
+    p.diag.applied=true;save();openPlant(pid,true);return toast('予定を変えました')}
+  if(t.id==='delPlant'){
+    if(t.dataset.confirm){state.plants=state.plants.filter(x=>x!==p);closeSheet();save();return toast('消しました')}
+    t.dataset.confirm=1;t.textContent='もう一度押すと消えます';return}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='wxq'){e.preventDefault();wxSearch(e.target.value.trim())}});
+document.addEventListener('change',async e=>{
+  if(e.target.id==='hour'){state.settings.hour=Number(e.target.value);save()}
+  if(e.target.id==='fileIn'){
+    const f=e.target.files&&e.target.files[0];const pid=$('#sheetRoot').dataset.pid;const p=state.plants.find(x=>x.id===pid);
+    if(!f||!p||!assets)return;
+    toast('写真を保存しています');
+    try{
+      const blob=await shrink(f);
+      const r=await assets.upload(blob);
+      const ph={id:r.id,date:TODAY};p.photos=p.photos||[];p.photos.push(ph);viewPhoto=ph;p.diag=null;
+      save();openPlant(pid,true);toast('写真を追加しました');
+    }catch(err){toast(err&&err.code==='quota_exceeded'?'保存できる容量を超えました':'写真を保存できませんでした')}
+  }
+});
+
+/* ===== 押したときの弾み ===== */
+function splash(btn,e){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const r=btn.getBoundingClientRect();const d=document.createElement('span');d.className='ripple';
+  d.style.left=((e&&e.clientX?e.clientX:r.left+r.width/2)-r.left)+'px';d.style.top=((e&&e.clientY?e.clientY:r.top+r.height/2)-r.top)+'px';
+  d.style.color='rgba(255,255,255,.45)';btn.append(d);setTimeout(()=>d.remove(),650);
+}
+let pressedEl=null;
+const pressTarget=t=>{if(!t||!t.closest)return null;const o=t.closest('[data-open]');if(o&&o.closest('.row'))return o.closest('.row');return t.closest('button:not([disabled]),.ev')};
+document.addEventListener('pointerdown',e=>{const el=pressTarget(e.target);if(!el)return;pressedEl=el;el.classList.add('pz','pressed')},{passive:true});
+const release=()=>{if(pressedEl){pressedEl.classList.remove('pressed');pressedEl=null}};
+['pointerup','pointercancel','pointerleave','dragstart'].forEach(n=>document.addEventListener(n,release,{passive:true}));
+document.addEventListener('scroll',release,{passive:true,capture:true});
+
+/* ===== カレンダー書き出し ===== */
+function planMap(byDay){
+  if(!byDay){byDay={};state.plants.forEach(p=>plan(p,60).forEach(e=>{(byDay[e.d]=byDay[e.d]||{w:[],f:[]})[e.t].push(e.p.name)}))}
+  const m={};Object.keys(byDay).forEach(d=>{m[d]=byDay[d].w.slice().sort().join()+'|'+byDay[d].f.slice().sort().join()});return m;
+}
+function icsState(){
+  const x=state.settings.ics;if(!x||!x.map)return {txt:'まだ入れていません',stale:false};
+  // 今日から「書き出した日＋60日」までの予定を、書き出したときと比べる
+  const now=planMap(),end=add(x.at,60);
+  const keys=new Set([...Object.keys(now),...Object.keys(x.map)].filter(d=>d>=TODAY&&d<end));
+  const stale=[...keys].some(d=>(now[d]||'')!==(x.map[d]||''));
+  return {txt:stale?`予定が変わりました（前回 ${fmtS(x.at)}）`:`${fmtS(x.at)}に入れた予定のままです`,stale};
+}
+async function exportIcs(){
+  if(!state.plants.length)return toast('先に株を登録してください');
+  const byDay={};
+  state.plants.forEach(p=>plan(p,60).forEach(e=>{(byDay[e.d]=byDay[e.d]||{w:[],f:[]})[e.t].push(e.p.name)}));
+  const pm=planMap(byDay);
+  const stamp=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
+  const h=state.settings.hour;
+  const clean=s=>s.replace(/[,;\\]/g,' ');
+  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//mizuyomi//JA','CALSCALE:GREGORIAN','X-WR-CALNAME:みずどき'];
+  Object.keys(byDay).sort().forEach(d=>{
+    const {w,f}=byDay[d];const ymd=d.replace(/-/g,'');
+    const title=clean((w.length?'水やり：'+w.join('、'):'')+(f.length?(w.length?' ／ ':'')+'液肥：'+f.join('、'):''));
+    L.push('BEGIN:VEVENT',`UID:${ymd}@mizuyomi`,`DTSTAMP:${stamp}`,`DTSTART;VALUE=DATE:${ymd}`,`DTEND;VALUE=DATE:${add(d,1).replace(/-/g,'')}`,
+      `SUMMARY:${title}`,'DESCRIPTION:土が乾いているか確かめてから。液肥は水やりのついでに。',
+      'BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${title}`,`TRIGGER:PT${h}H`,'END:VALARM','END:VEVENT');
+  });
+  L.push('END:VCALENDAR');
+  const dl={save:async({filename,data})=>{const u=URL.createObjectURL(data),a=document.createElement('a');a.href=u;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4)}};
+  if(!dl)return toast('この画面ではファイルを渡せません');
+  try{await dl.save({filename:'mizuyomi.ics',data:new Blob([L.join('\r\n')],{type:'text/calendar'})});state.settings.ics={at:TODAY,map:pm};save();toast('開くとカレンダーに追加できます')}
+  catch(err){if(err&&err.code!=='declined')toast('書き出せませんでした')}
+}
+
+/* ===== 色味 ===== */
+const THEMES=[['sky','空','#0B57D0'],['sage','セージ','#2E7D4F'],['clay','土','#B4532A'],['lilac','藤','#6750A4'],['sakura','桜','#B4386C'],['sumi','墨','#1F1F1F']];
+const hostTheme=document.documentElement.dataset.theme;
+const reduceMo=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+function applyTheme(){
+  const r=document.documentElement,s=state.settings;
+  if(!s.v13){if(!s.color||s.color==='sage')s.color='sky';s.v13=1}r.dataset.c=s.color||'sky';
+  if(s.mode==='light'||s.mode==='dark')r.dataset.theme=s.mode;
+  else if(hostTheme)r.dataset.theme=hostTheme;else delete r.dataset.theme;
+}
+function setTheme(patch,e){
+  const go=()=>{Object.assign(state.settings,patch);applyTheme();save()};
+  if(document.startViewTransition&&!reduceMo()){
+    const r=document.documentElement;r.style.setProperty('--vx',(e?.clientX??innerWidth/2)+'px');r.style.setProperty('--vy',(e?.clientY??innerHeight/2)+'px');
+    document.startViewTransition(go);
+  }else go();
+}
+applyTheme();
+
+/* ===== 楽しい動き ===== */
+function drops(btn,colors){
+  if(reduceMo()||!btn)return;
+  const r=btn.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+  for(let i=0;i<12;i++){
+    const d=document.createElement('i');d.className='drop';
+    const a=(-90+(Math.random()*150-75))*Math.PI/180,v=55+Math.random()*65;
+    d.style.cssText=`left:${cx}px;top:${cy}px;--dx:${(Math.cos(a)*v).toFixed(1)}px;--dy:${(Math.sin(a)*v).toFixed(1)}px;--c:${colors[i%colors.length]};--s:${(.6+Math.random()*.6).toFixed(2)};animation-delay:${Math.round(Math.random()*70)}ms`;
+    document.body.append(d);setTimeout(()=>d.remove(),1000);
+  }
+}
+let fx=null; // 描き直したあと、その株の行に付ける動き {id, cls}
+function applyFx(){
+  if(!fx||reduceMo()){fx=null;return}
+  const el=document.querySelector(`[data-row="${fx.id}"]`);
+  if(el){el.classList.remove(fx.cls);void el.offsetWidth;el.classList.add(fx.cls)}
+  fx=null;
+}
+let heroPrev=null;
+function rollHero(){
+  const b=document.querySelector('#v-home .big');if(!b){heroPrev=null;return}
+  const tn=b.firstChild;const key=b.textContent;
+  const to=tn&&tn.nodeType===3?parseInt(tn.nodeValue,10):NaN;
+  if(heroPrev&&heroPrev.key!==key&&!isNaN(to)&&!isNaN(heroPrev.n)&&heroPrev.n!==to&&!reduceMo()){
+    const from=heroPrev.n,t0=performance.now(),D=650;
+    const step=t=>{const k=Math.min(1,(t-t0)/D),e=1-Math.pow(1-k,3);tn.nodeValue=String(Math.round(from+(to-from)*e));if(k<1&&tn.isConnected)requestAnimationFrame(step)};
+    tn.nodeValue=String(from);requestAnimationFrame(step);
+  }
+  heroPrev={key,n:to};
+}
+function wGlyph(ph){
+  ph=ph||'';const cloud='<path d="M7 18h10a4 4 0 0 0 .4-8 5.5 5.5 0 0 0-10.6 1.2A3.4 3.4 0 0 0 7 18Z" fill="var(--paper)" stroke="var(--muted)" stroke-width="1.5" stroke-linejoin="round"/>';
+  const sun=(cx,cy,r)=>`<g class="spin" style="transform-origin:${cx}px ${cy}px"><circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--fert)" stroke-width="1.6"/>${[0,45,90,135,180,225,270,315].map(a=>{const c=Math.cos(a*Math.PI/180),s=Math.sin(a*Math.PI/180);return `<line x1="${(cx+c*(r+2.2)).toFixed(1)}" y1="${(cy+s*(r+2.2)).toFixed(1)}" x2="${(cx+c*(r+4)).toFixed(1)}" y2="${(cy+s*(r+4)).toFixed(1)}" stroke="var(--fert)" stroke-width="1.6" stroke-linecap="round"/>`}).join('')}</g>`;
+  let body;
+  if(/雪/.test(ph))body=`<g class="drift">${cloud}</g>${[8,12,16].map(x=>`<circle class="fall flake" cx="${x}" cy="20.5" r="1.1" fill="var(--muted)"/>`).join('')}`;
+  else if(/雨|にわか|霧雨/.test(ph))body=`<g class="drift">${cloud}</g>${[8.5,12.5,16.5].map(x=>`<line class="fall" x1="${x}" y1="19.5" x2="${x-1}" y2="22" stroke="var(--water)" stroke-width="1.6" stroke-linecap="round"/>`).join('')}`;
+  else if(/晴/.test(ph)&&/曇|時々|所により/.test(ph))body=`${sun(15,8,3.4)}<g class="drift">${cloud}</g>`;
+  else if(/晴|快晴/.test(ph))body=sun(12,12,4.6);
+  else body=`<g class="drift">${cloud}</g>`;
+  return `<svg class="wglyph" viewBox="0 0 24 24" aria-hidden="true">${body}</svg>`;
+}
+
+/* ===== 入力欄を押したときにiPhoneが自動で拡大しないように ===== */
+(()=>{const m=document.querySelector('meta[name=viewport]');if(m&&!/maximum-scale/.test(m.content))m.content+=',maximum-scale=1'})();
+
+/* ===== iPhoneのClaudeアプリで外側の画面ごと動かないように ===== */
+// 中身が画面に収まっていても1pxだけ縦に動けるようにして、指の動きをこのページの中で止める
+let touchY=0;
+document.addEventListener('touchstart',e=>{touchY=e.touches[0].clientY},{passive:true});
+document.addEventListener('touchmove',e=>{
+  if(e.touches.length>1)return; // 二本指（拡大・縮小）は止めない
+  const box=e.target.closest('#scroller,.sheet');
+  if(!box){e.preventDefault();return}
+  const dy=e.touches[0].clientY-touchY;
+  const atTop=box.scrollTop<=0,atEnd=box.scrollTop+box.clientHeight>=box.scrollHeight-1;
+  if((atTop&&dy>0)||(atEnd&&dy<0))e.preventDefault();
+},{passive:false});
+
+
+/* ===== 単体版：Claudeにつながずに動かす ===== */
+// 天気：Open-Meteo（鍵なし・CC BY 4.0）。30分ごとと、アプリに戻ったときに読み直す
+const OM='https://api.open-meteo.com/v1/forecast',OMG='https://geocoding-api.open-meteo.com/v1/search';
+const WMO=c=>c===0?'快晴':c===1?'晴れ':c===2?'晴れ時々曇り':c===3?'曇り':c===45||c===48?'霧':c>=51&&c<=57?'霧雨':c>=61&&c<=67?'雨':c>=71&&c<=77?'雪':c>=80&&c<=82?'にわか雨':c===85||c===86?'にわか雪':c>=95?'雷雨':'';
+let wxTick=0,wxBusy=false;
+function wxWatch(){clearInterval(wxTick);wxTick=setInterval(()=>{if(!document.hidden)wxConnect()},30*60e3)}
+async function wxConnect(){
+  const L=wxLoc();const [la,lo]=String(L.key).split(',').map(Number);
+  if(!isFinite(la)||!isFinite(lo)){delete state.settings.wxLoc;return wxConnect()}
+  if(wxBusy)return;wxBusy=true;
+  if(!wxOn()){wx={key:L.key,daily:[],err:'loading'};render()}
+  try{
+    const q=new URLSearchParams({latitude:la,longitude:lo,timezone:'Asia/Tokyo',past_days:3,forecast_days:8,
+      daily:'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum',
+      current:'temperature_2m,relative_humidity_2m,weather_code',hourly:'precipitation'});
+    const r=await fetch(OM+'?'+q,{cache:'no-store'});
+    if(!r.ok)throw {code:r.status===429?'rate_limited':'upstream_error'};
+    const j=await r.json();const D=j.daily||{};
+    if(wxLoc().key!==L.key)return;
+    const all=(D.time||[]).map((d,i)=>({d,hi:num(D.temperature_2m_max[i]),lo:num(D.temperature_2m_min[i]),
+      rp:num(D.precipitation_probability_max[i])||0,mm:num(D.precipitation_sum[i])||0,ph:WMO(D.weather_code[i])}))
+      .filter(x=>x.hi!=null&&x.lo!=null);
+    let ch=false;
+    all.filter(x=>x.d<TODAY).forEach(x=>{if(logDay(x.d,{hi:x.hi,lo:x.lo,ph:x.ph,mm:Math.round(x.mm*10)/10}))ch=true});
+    const daily=all.filter(x=>x.d>=TODAY);
+    if(!daily.length)throw {code:'upstream_error'};
+    // 今日の雨：今の時刻までに降った分
+    const H=j.hourly,c=j.current||{};let mm0=0;
+    if(H&&H.time)H.time.forEach((t,i)=>{if(t.slice(0,10)===TODAY&&(!c.time||t<=c.time))mm0+=num(H.precipitation[i])||0});
+    wx={key:L.key,daily,cur:{t:num(c.temperature_2m),ph:WMO(c.weather_code),hum:num(c.relative_humidity_2m)},at:Date.now(),err:null};
+    wxSave();
+    const t=daily.find(x=>x.d===TODAY);
+    if(t&&logDay(TODAY,{hi:t.hi,lo:t.lo,ph:t.ph,mm:Math.round(mm0*10)/10}))ch=true;
+    ch?save():render();
+  }catch(e){wxErr(e&&e.code?e:{code:'upstream_error'})}
+  finally{wxBusy=false}
+}
+async function wxStart(){
+  if(wxOn()&&!wx.err&&Date.now()-(wx.at||0)<30*60e3)render();else wxConnect();
+  wxWatch();
+}
+async function wxSearch(q){
+  if(!q)return;
+  const box=$('#wxres');if(box)box.innerHTML='<span class="spin"></span>';
+  try{
+    const r=await fetch(OMG+'?'+new URLSearchParams({name:q,count:6,language:'ja',format:'json'}));
+    if(!r.ok)throw 0;
+    const res=((await r.json()).results||[]).filter(x=>isFinite(x.latitude)&&isFinite(x.longitude)).slice(0,6);
+    if(box)box.innerHTML=res.length?res.map(x=>{
+      const sub=[x.admin1,x.country_code==='JP'?'':x.country].filter(Boolean).join('・');
+      return `<button data-loc="${esc(x.latitude.toFixed(4)+','+x.longitude.toFixed(4))}" data-locname="${esc(x.name)}">${esc(x.name)}${sub?`<small>　${esc(sub)}</small>`:''}</button>`}).join('')
+      :'<p class="hint">見つかりませんでした。「仙台」「Sendai」のように市の名前で試してください</p>';
+  }catch(_){if(box)box.innerHTML='<p class="hint">検索できませんでした。電波を確かめてください</p>'}
+}
+function wxMsg(code){
+  return ({loading:'天気を読み込み中',rate_limited:'混み合っています。少しあとで読み直してください',
+    upstream_error:navigator.onLine===false?'電波がないため天気を読めません':'天気を読めませんでした'})[code]||'';
+}
+// 写真：この端末の中（IndexedDB）に保存する
+const phDB=(()=>{let p=null;return()=>p||(p=new Promise((ok,ng)=>{const r=indexedDB.open('mizudoki-photos',1);
+  r.onupgradeneeded=()=>r.result.createObjectStore('ph');r.onsuccess=()=>ok(r.result);r.onerror=()=>ng(r.error)}))})();
+const phTx=async(mode,fn)=>{const db=await phDB();return new Promise((ok,ng)=>{const tx=db.transaction('ph',mode);
+  const q=fn(tx.objectStore('ph'));tx.oncomplete=()=>ok(q&&q.result);tx.onerror=()=>ng(tx.error);tx.onabort=()=>ng(tx.error)})};
+assets={upload:async blob=>{const id='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  await phTx('readwrite',st=>st.put(blob,id));PH[id]=URL.createObjectURL(blob);return {id}}};
+async function phLoad(){
+  const ids=new Set();state.plants.forEach(p=>(p.photos||[]).forEach(x=>x&&x.id&&ids.add(x.id)));
+  let n=0;for(const id of ids){if(PH[id])continue;try{const b=await phTx('readonly',st=>st.get(id));if(b){PH[id]=URL.createObjectURL(b);n++}}catch(_){}}
+  if(n)render();
+}
+// Claude版から持ってきた地点番号は使えないので、仙台に戻す
+if(state.settings.wxLoc&&!locOk(state.settings.wxLoc.key))delete state.settings.wxLoc;
+if(state.wxlog&&!locOk(state.wxlog.key))delete state.wxlog;
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(_){}
+setTimeout(()=>{mcp={openMeteo:true};wxStart();phLoad()},0);
+// 日付が変わってから開き直したら読み直す。戻ってきたら天気を新しくする
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)return;
+  if(key(new Date())!==TODAY)return location.reload();
+  if(!wx||Date.now()-(wx.at||0)>30*60e3)wxConnect();
+});
+addEventListener('online',()=>{if(!wxOn()||wx.err)wxConnect()});
+
+/* ===== 起動 ===== */
+try{const v=localStorage.getItem(LS+'.view');if(v&&['home','cal','set'].includes(v))view=v}catch(_){}
+setView(view);
+(async()=>{
+  if(!window.claude?.use)return;
+  claude.use('assets').then(a=>{assets=a;if(a)render()}).catch(()=>{});
+  Promise.all([claude.use('mcp'),claude.use('permissions')]).then(([m,pm])=>{mcp=m;perms=pm;if(!m){if(wx){wx=null;wxSave()}return render()}wxStart()}).catch(()=>{});
+  claude.use('sample').then(async s=>{sampler=s;if(!s)return;try{const l=await s.limits();sampleImages=!!l.images}catch(_){}}).catch(()=>{});
+  try{
+    const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);
+    if(!db||!user)return;
+    const id=await user.id();if(!id)return;
+    const ref=db.collection('data/users/'+id).doc('garden');
+    const snap=await ref.get();
+    if(snap.exists){const d=snap.data();if(d&&Array.isArray(d.plants)){state=JSON.parse(JSON.stringify(d));fix();applyTheme()}store=ref;lsSave();render()}
+    else{store=ref;if(state.plants.length)store.set(JSON.parse(JSON.stringify(state))).catch(()=>{});render()}
+  }catch(e){}
+})();
+/* ===== 起動直後に画面の高さが決まるのが遅れる端末向け：何度か測り直して、下のタブを画面の下へ置き直す ===== */
+(()=>{
+  const tb=()=>document.querySelector('.tabbar');
+  // Claudeアプリでは上にアプリの帯が出て、この画面全体が下へ押し出される（下の端が画面外に出る）。
+  // 画面の外に出ている分を IntersectionObserver（一番外の画面に対する見えている範囲）で測り、その分だけ本体を短くする
+  let visB=0;
+  const fit=()=>{
+    let h=Math.round(window.innerHeight||document.documentElement.clientHeight);
+    if(visB>120&&visB<h-1)h=visB;
+    if(h>0)document.documentElement.style.setProperty('--app-h',h+'px');
+    const t=tb();if(t){t.style.transform='translateZ(0)';void t.offsetHeight;requestAnimationFrame(()=>{t.style.transform=''})}
+  };
+  if('IntersectionObserver' in window){
+    const sn=document.createElement('div');
+    sn.setAttribute('aria-hidden','true');
+    sn.style.cssText='position:fixed;left:0;top:0;width:1px;height:100%;opacity:0;pointer-events:none;z-index:-1';
+    document.documentElement.appendChild(sn);
+    const th=[];for(let i=0;i<=400;i++)th.push(i/400);
+    new IntersectionObserver(es=>{const e=es[es.length-1];
+      if(!e.isIntersecting||!e.boundingClientRect.height)return;
+      const nb=Math.round(e.intersectionRect.bottom);if(Math.abs(nb-visB)>=1){visB=nb;fit()}
+    },{threshold:th}).observe(sn);
+  }
+  fit();
+  addEventListener('resize',fit);addEventListener('pageshow',fit);addEventListener('load',fit);
+  addEventListener('orientationchange',()=>setTimeout(fit,300));
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)fit()});
+  if(window.ResizeObserver)new ResizeObserver(fit).observe(document.documentElement);
+  [60,250,700,1500,3000].forEach(ms=>setTimeout(fit,ms));
+})();
+</script>
+
