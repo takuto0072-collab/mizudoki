@@ -1525,8 +1525,14 @@ document.addEventListener('visibilitychange',()=>{
 addEventListener('online',()=>{if(!wxOn()||wx.err)wxConnect()});
 
 /* ===== 起動 ===== */
-try{const v=localStorage.getItem(LS+'.view');if(v&&['home','cal','set'].includes(v))view=v}catch(_){}
-setView(view);
+// 開いたときは必ず「今日」から。別のアプリへ行って3分以上たって戻ったときも「今日」へ（シートを開いている間は動かさない）
+view='home';setView(view);
+let hiddenAt=0;
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden){hiddenAt=Date.now();return}
+  if(hiddenAt&&Date.now()-hiddenAt>3*60*1000&&!$('#scrim')&&view!=='home')setView('home');
+  hiddenAt=0;
+});
 (async()=>{
   if(!window.claude?.use)return;
   claude.use('assets').then(a=>{assets=a;if(a)render()}).catch(()=>{});
@@ -1573,4 +1579,3 @@ setView(view);
   [60,250,700,1500,3000].forEach(ms=>setTimeout(fit,ms));
 })();
 </script>
-
