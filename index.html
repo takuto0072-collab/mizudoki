@@ -1523,16 +1523,34 @@ document.addEventListener('visibilitychange',()=>{
   if(!wx||Date.now()-(wx.at||0)>30*60e3)wxConnect();
 });
 addEventListener('online',()=>{if(!wxOn()||wx.err)wxConnect()});
+// 新しい版を上げたら、ホーム画面のアプリを開き直さなくても入れ替わるように（開いたとき・戻ってきたときに確かめる）
+const BUILD='20261128184356';
+async function checkUpdate(){
+  try{
+    const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;
+    const v=(await r.text()).trim();
+    if(!v||v===BUILD)return;
+    try{if(sessionStorage.getItem('mzUpd')===v)return;sessionStorage.setItem('mzUpd',v)}catch(_){}
+    location.replace('./?v='+encodeURIComponent(v));
+  }catch(_){}
+}
+setTimeout(checkUpdate,1500);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 
 /* ===== 起動 ===== */
-// 開いたときは必ず「今日」から。別のアプリへ行って3分以上たって戻ったときも「今日」へ（シートを開いている間は動かさない）
+// 開いたときは必ず「今日」から。ほかのアプリやホーム画面から戻ってきたときも毎回「今日」へ
+// （写真を選んでいる間だけは戻さない。開いていた株のシートも閉じる）
 view='home';setView(view);
-let hiddenAt=0;
-document.addEventListener('visibilitychange',()=>{
-  if(document.hidden){hiddenAt=Date.now();return}
-  if(hiddenAt&&Date.now()-hiddenAt>3*60*1000&&!$('#scrim')&&view!=='home')setView('home');
-  hiddenAt=0;
-});
+let picking=0;
+document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#addPhoto'))picking=Date.now()},true);
+document.addEventListener('change',e=>{if(e.target.id==='fileIn')setTimeout(()=>{picking=0},1500)},true);
+function goHome(){
+  if(picking&&Date.now()-picking<120000){picking=0;return}picking=0;
+  if($('#scrim')){$('#sheetRoot').innerHTML='';$('#sheetRoot').dataset.pid='';$('#scroller').style.overflowY=''}
+  if(view!=='home')setView('home');else $('#scroller').scrollTop=0;
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)goHome()});
+addEventListener('pageshow',e=>{if(e.persisted)goHome()});
 (async()=>{
   if(!window.claude?.use)return;
   claude.use('assets').then(a=>{assets=a;if(a)render()}).catch(()=>{});
