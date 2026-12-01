@@ -838,27 +838,56 @@ function nextWater(p,lw=last(p.water),forPlan=false){
   }
   return {due,why};
 }
+/* 肥料：mix=水に混ぜる液肥（水やりの日だけに入れる）/ sep=別の日の液肥 / slow=置き肥 / none=使わない */
+const FZ={mix:{n:'水に混ぜる液肥',s:'液肥'},sep:{n:'別の日にあげる液肥',s:'液肥'},slow:{n:'置き肥',s:'置き肥'},none:{n:'使わない',s:'液肥'}};
+const FE={auto:'時期に合わせる',1:'毎回',2:'2回に1回',3:'3回に1回'};
+const fzType=()=>FZ[state.settings.fzType]?state.settings.fzType:'mix';
+const fzEvery=()=>FE[state.settings.fzEvery]?state.settings.fzEvery:'auto';
+const fzName=()=>FZ[fzType()].s;
+function* waterRun(p,days){
+  const end=add(TODAY,days);
+  let n=nextWater(p).due,guard=0;
+  if(n&&n<TODAY)n=TODAY;
+  while(n&&n<=end&&guard++<220){yield n;n=nextWater(p,n,true).due}
+}
+// 植え替え後に肥料を始めてよい日
+function fertFrom(p,lf){const rp=last(p.repot);return rp&&(!lf||rp>=lf)?add(rp,REPOT[grp(p)].fert):null}
+// 水やりの予定を順にたどり、液肥を混ぜる回に印をつける
+function* mixRun(p,days){
+  const ev=fzEvery();
+  let lf=last(p.fert),cnt=lf?(p.water||[]).filter(d=>d>lf).length:0;
+  for(const d of waterRun(p,days)){
+    cnt++;
+    const f=fDays(p,mon(d)),from=fertFrom(p,lf);
+    // 時期に合わせる：目安の間隔に2日まで足りない水やりは、その回に入れる
+    const ok=f&&!(from&&d<from)&&(!lf||(ev==='auto'?diff(lf,d)>=f-2:cnt>=Number(ev)));
+    if(ok){lf=d;cnt=0}
+    yield {d,f:!!ok,why:ok&&from&&from>TODAY?'植え替え後':''};
+  }
+}
 function nextFert(p,lf=last(p.fert)){
-  const rp=last(p.repot);
-  let earliest=rp&&(!lf||rp>=lf)?add(rp,REPOT[grp(p)].fert):null;
+  const ty=fzType();
+  if(ty==='none')return {due:null,why:''};
+  if(ty==='mix'){for(const x of mixRun(p,400))if(x.f)return {due:x.d,why:x.why};return {due:null,why:''}}
+  let earliest=fertFrom(p,lf);
   if(earliest&&earliest<=TODAY)earliest=null;
   const base=lf||TODAY;
   for(let i=lf?1:0;i<=400;i++){
-    const d=add(base,i);const f=fDays(p,mon(d));
-    if(!f)continue;if(earliest&&d<earliest)continue;
+    const d=add(base,i);let f=fDays(p,mon(d));
+    if(!f)continue;if(ty==='slow')f=60;if(earliest&&d<earliest)continue;
+    if(d<TODAY&&!fDays(p,mon(TODAY)))continue; // 休みの時期に「遅れ」を出さない
     if(!lf||diff(lf,d)>=f)return {due:d,why:earliest?'植え替え後':''};
   }
   return {due:null,why:''};
 }
 function plan(p,days=90){
-  const out=[],end=add(TODAY,days);
-  let lw=last(p.water),n=nextWater(p).due,guard=0;
-  if(n&&n<TODAY)n=TODAY;
-  while(n&&n<=end&&guard++<60){out.push({d:n,t:'w',p});lw=n;n=nextWater(p,lw,true).due}
-  let lf=last(p.fert),f=nextFert(p).due;guard=0;
+  const out=[],end=add(TODAY,days),ty=fzType();
+  if(ty==='mix'){for(const x of mixRun(p,days)){out.push({d:x.d,t:'w',p});if(x.f)out.push({d:x.d,t:'f',p})}return out}
+  for(const d of waterRun(p,days))out.push({d,t:'w',p});
+  let f=nextFert(p).due,guard=0;
   if(f&&f<TODAY)f=TODAY;
-  while(f&&f<=end&&guard++<30){out.push({d:f,t:'f',p});lf=f;f=nextFert(p,lf).due}
-  return out.filter(e=>e.d>=TODAY);
+  while(f&&f<=end&&guard++<30){out.push({d:f,t:'f',p});f=nextFert(p,f).due}
+  return out;
 }
 function status(p){
   const w=nextWater(p),f=nextFert(p),m=mon(TODAY);
@@ -912,12 +941,15 @@ function row(p){
   const s=status(p);
   const fz=s.f.due&&s.fdays<=0;
   if(p.snooze&&p.snooze>TODAY&&s.w.why==='様子見'){s.w.why='湿り'}
-  const tag=s.days<0?`<span class="tag late">${-s.days}日遅れ</span>`
-    :fz?'<span class="tag f">液肥の日</span>'
-    :s.f.due!=null&&s.w.due&&s.f.due<=s.w.due&&!s.resting?'<span class="tag f">次は液肥も</span>'
+  const mix=fzType()==='mix',fn=fzName(),both=mix&&s.due&&fz;
+  const fTag=`<span class="tag f">${fn}の日</span>`;
+  const tag=s.days<0&&!s.resting?`<span class="tag late">${-s.days}日遅れ</span>${fz?fTag:''}`
+    :fz?fTag
+    :s.f.due!=null&&s.w.due&&s.f.due<=s.w.due&&!s.resting?`<span class="tag f">次は${fn}も</span>`
     :s.w.why?`<span class="tag${/雨|暑|冷/.test(s.w.why)?' wxt':''}">${s.w.why}</span>`:'';
-  const side=s.due?`<div class="qa"><button class="btn water pz" data-act="water" data-id="${p.id}">水やった</button><button class="snz pz" data-act="snooze" data-id="${p.id}" aria-label="まだ湿ってる" title="まだ湿ってる">${SNZ}</button></div>`:ring(s);
-  const acts=s.due&&fz?`<div class="acts"><button class="btn fert" data-act="both" data-id="${p.id}">液肥も入れた</button></div>`:'';
+  const side=s.due?`<div class="qa"><button class="btn water pz" data-act="${both?'both':'water'}" data-id="${p.id}">${both?'水＋液肥':'水やった'}</button><button class="snz pz" data-act="snooze" data-id="${p.id}" aria-label="まだ湿ってる" title="まだ湿ってる">${SNZ}</button></div>`:ring(s);
+  const sub=(a,t,c='fert')=>`<div class="acts"><button class="btn ${c}" data-act="${a}" data-id="${p.id}">${t}</button></div>`;
+  const acts=!fz?'':both?sub('water','水だけにした','line'):s.due?sub('both',`${fn}もあげた`):sub('fert',`${fn}をあげた`);
   return `<div class="row" data-row="${p.id}"><button class="thumb" data-open="${p.id}" aria-label="${esc(p.name)}を開く">${thumbInner(p)}</button>
     <button class="info" data-open="${p.id}"><div class="pname">${esc(p.name)}</div>${tag?`<div class="tags">${tag}</div>`:''}</button>
     ${side}${acts}</div>`;
@@ -1019,13 +1051,14 @@ function renderHome(){
     return;
   }
   const rows=state.plants.map(p=>({p,s:status(p)}));
-  const now=rows.filter(r=>r.s.due);
-  const later=rows.filter(r=>!r.s.due).sort((a,b)=>(a.s.w.due||'9').localeCompare(b.s.w.due||'9'));
-  const fertNow=rows.filter(r=>r.s.due&&r.s.f.due&&r.s.fdays<=0).length;
+  const isNow=r=>r.s.due||(r.s.f.due&&r.s.fdays<=0);
+  const now=rows.filter(isNow);
+  const later=rows.filter(r=>!isNow(r)).sort((a,b)=>(a.s.w.due||'9').localeCompare(b.s.w.due||'9'));
+  const fertNow=now.filter(r=>r.s.f.due&&r.s.fdays<=0).length;
   const next=later.find(r=>!r.s.resting);
   const m=mon(TODAY);
   const hero=now.length
-    ?`<div class="big">${now.length}<small>株</small></div>${fertNow?`<div class="cap"><b class="acc">液肥 ${fertNow}</b></div>`:''}`
+    ?`<div class="big">${now.length}<small>株</small></div>${fertNow?`<div class="cap"><b class="acc">${fzName()} ${fertNow}</b></div>`:''}`
     :next&&next.s.days<30?`<div class="big">${next.s.days}<small>日後</small></div><div class="cap"><b>${esc(next.p.name)}</b></div>`
     :(()=>{const r=later.filter(x=>x.s.w.due).sort((a,b)=>a.s.w.due.localeCompare(b.s.w.due))[0];
       if(!r)return `<div class="big">0<small>株</small></div><div class="cap">断水の季節</div>`;
@@ -1054,13 +1087,44 @@ function renderCal(){
     const dots=types.map(t=>`<i class="dot ${t} ${es.some(e=>e.t===t&&e.done)?'':'plan'}"></i>`).join('');
     cells+=`<button class="day ${d.getMonth()!==mo-1?'out':''} ${k===TODAY?'today':''} ${k===calSel?'sel':''}" data-day="${k}" aria-label="${fmt(k)}"><span>${d.getDate()}</span><span class="dots">${dots}</span></button>`;
   }
-  const sel=(evs[calSel]||[]).sort((a,b)=>a.t.localeCompare(b.t));
-  const names={w:'水やり',f:'液肥',r:'植え替え'};
+  const names={w:'水やり',f:fzName(),r:'植え替え'};
+  const all=evs[calSel]||[],mate=e=>all.find(x=>x.t!==e.t&&'wf'.includes(x.t)&&x.p===e.p&&!!x.done===!!e.done);
+  const sel=all.filter(e=>!(e.t==='w'&&mate(e))).map(e=>e.t==='f'&&mate(e)?{...e,both:1}:e).sort((a,b)=>a.t.localeCompare(b.t));
   $('#v-cal').innerHTML=`<div class="calhead"><div><div class="y">${y}</div><div class="m">${pad(mo)}</div></div><div class="calnav"><button data-cal="-1" aria-label="前の月">${ICON.prev}</button><button data-cal="1" aria-label="次の月">${ICON.next}</button></div></div>
     <div class="calcard"><div class="grid">${[...DOW].map(c=>`<div class="dow">${c}</div>`).join('')}${cells}</div></div>
-    <div class="legend"><span><i class="dot w"></i>水やり</span><span><i class="dot f"></i>液肥</span><span><i class="dot r"></i>植え替え</span><span><i class="dot w plan"></i>予定</span></div>
+    <div class="legend"><span><i class="dot w"></i>水やり</span><span><i class="dot f"></i>${fzName()}</span><span><i class="dot r"></i>植え替え</span><span><i class="dot w plan"></i>予定</span></div>
     <p class="label">${fmt(calSel)}</p>
-    <div class="daylist">${sel.length?sel.map(e=>`<button class="ev" data-open="${e.p.id}">${thumb(e.p)}<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(e.p.name)}</span><span class="k ${e.t} ${e.done?'':'plan'}">${names[e.t]}${e.done?'':'　予定'}</span></button>`).join(''):'<p class="hint">予定なし</p>'}</div>`;
+    <div class="daylist">${sel.length?sel.map(e=>`<button class="ev" data-open="${e.p.id}">${thumb(e.p)}<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(e.p.name)}</span><span class="k ${e.t} ${e.done?'':'plan'}">${e.both?'水＋'+names.f:names[e.t]}${e.done?'':'　予定'}</span></button>`).join(''):'<p class="hint">予定なし</p>'}</div>`;
+}
+/* 予定に関わる設定は、いったん仮で持ち（sd）、ボタンを押したときに予定へ反映する */
+let sd={};
+const sCur=()=>({env:env(),fzType:fzType(),fzEvery:fzEvery()});
+function sSet(k,v){sd={...sd,[k]:v};const c=sCur();Object.keys(sd).forEach(x=>{if(sd[x]===c[x])delete sd[x]});render()}
+function withSet(patch,fn){const o=state.settings;state.settings={...o,...patch};try{return fn()}finally{state.settings=o}}
+const planKey=p=>plan(p,365).map(e=>e.d+e.t).join();
+function schedCard(){
+  const v={...sCur(),...sd},dirty=Object.keys(sd).length>0;
+  const chips=(k,list)=>`<div class="chips">${list.map(([x,n])=>`<button data-sk="${k}" data-sv="${x}" aria-pressed="${v[k]===x}">${n}</button>`).join('')}</div>`;
+  const before=dirty?state.plants.map(planKey):[];
+  const {n,next}=withSet(sd,()=>{
+    const fs=state.plants.map(p=>({p,d:nextFert(p).due})).filter(x=>x.d).sort((a,b)=>a.d.localeCompare(b.d));
+    return {n:dirty?state.plants.filter((p,i)=>planKey(p)!==before[i]).length:0,
+      next:fs[0]?`次の${fzName()}：${fmtS(fs[0].d<TODAY?TODAY:fs[0].d)} ${esc(fs[0].p.name)}`:''};
+  });
+  const hint=v.fzType==='mix'&&v.fzEvery==='1'?'毎回入れるなら、商品の表示より薄めに。休眠期は入れません。':v.fzType==='mix'?'水やりの日に合わせます。休眠期は入れません。':v.fzType==='slow'?'生育期に約2か月ごと。':'';
+  return `<div class="setcard"><p class="label" style="margin-left:0">スケジュール</p>
+    <p class="vlabel" style="margin:12px 0 8px">肥料のタイプ</p>${chips('fzType',Object.entries(FZ).map(([k,x])=>[k,x.n]))}
+    ${v.fzType==='mix'?`<p class="vlabel" style="margin:16px 0 8px">液肥を入れる回</p>${chips('fzEvery',['auto','1','2','3'].map(k=>[k,FE[k]]))}`:''}
+    ${hint?`<p class="hint" style="margin:10px 0 0">${hint}</p>`:''}
+    <p class="vlabel" style="margin:16px 0 8px">冬の置き場</p>${chips('env',[['led','室内LED・15℃以上'],['cold','無加温・屋外']])}
+    <p class="icsst ${dirty?'stale':''}" style="margin:20px 0 10px">${dirty?`まだ反映していません${state.plants.length?`（${n}株の予定が変わります）`:''}`:'今の予定に反映済みです'}${next?`<br>${next}`:''}</p>
+    <button class="btn fill full" id="applySched" ${dirty?'':'disabled'}>変更をスケジュールに反映</button></div>`;
+}
+function applySched(){
+  if(!Object.keys(sd).length)return;
+  const old=sCur();Object.assign(state.settings,sd);sd={};save();
+  const st=state.settings.ics&&icsState().stale;
+  toast(st?'反映しました。カレンダーは入れ直してください':'スケジュールに反映しました',()=>{Object.assign(state.settings,old);sd={};save();toast('元に戻しました')});
 }
 function renderSet(){
   const s=state.settings;
@@ -1068,8 +1132,7 @@ function renderSet(){
   <div class="setcard"><p class="label" style="margin-left:0">色</p>
     <div class="swatches">${THEMES.map(([k,n,c])=>`<button data-color="${k}" aria-pressed="${(s.color||'sky')===k}" style="--sw:${c}"><i></i>${n}</button>`).join('')}</div>
     <div class="chips" style="margin-top:16px">${[['auto','端末に合わせる'],['light','明るい'],['dark','暗い']].map(([k,n])=>`<button data-mode="${k}" aria-pressed="${(s.mode||'auto')===k}">${n}</button>`).join('')}</div></div>
-  <div class="setcard"><p class="label" style="margin-left:0">冬の置き場</p>
-    <div class="chips" style="margin-top:12px"><button data-env="led" aria-pressed="${s.env==='led'}">室内LED・15℃以上</button><button data-env="cold" aria-pressed="${s.env==='cold'}">無加温・屋外</button></div></div>
+  ${schedCard()}
   ${mcp?`<div class="setcard"><p class="label" style="margin-left:0">天気の地点</p>
     <p>${esc(wxLoc().name)}の予報で、雨続き・猛暑・冷え込みのときに水やり日を前後させます。室内LEDの冬は表示だけです。<br><small>天気データ：<a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a>（CC BY 4.0）</small></p>
     <div class="wxq"><input class="input" id="wxq" placeholder="地名（例 仙台）" enterkeyhint="search"><button class="btn pz" id="wxgo">探す</button></div>
@@ -1124,7 +1187,7 @@ function openPlant(id,keepPhoto){
   const photos=(p.photos||[]).slice().sort((a,b)=>b.date.localeCompare(a.date));
   if(!keepPhoto)viewPhoto=photos[0]||null;
   const ph=viewPhoto;
-  const hist=[...(p.water||[]).map(d=>({d,t:'water',n:'水やり'})),...(p.fert||[]).map(d=>({d,t:'fert',n:'液肥'})),...(p.repot||[]).map(d=>({d,t:'repot',n:'植え替え'})),...(p.wet||[]).map(d=>({d,t:'wet',n:'まだ湿ってた'}))].sort((a,b)=>b.d.localeCompare(a.d)).slice(0,20);
+  const hist=[...(p.water||[]).map(d=>({d,t:'water',n:'水やり'})),...(p.fert||[]).map(d=>({d,t:'fert',n:fzType()==='slow'?'置き肥':'液肥'})),...(p.repot||[]).map(d=>({d,t:'repot',n:'植え替え'})),...(p.wet||[]).map(d=>({d,t:'wet',n:'まだ湿ってた'}))].sort((a,b)=>b.d.localeCompare(a.d)).slice(0,20);
   const wTxt=s.resting?`<b class="mut">${fmtS(s.w.due)}〜</b>`:s.days<0?`<b class="acc">${-s.days}日遅れ</b>`:s.days===0?`<b class="w">今日</b>`:`<b class="w">${fmtS(s.w.due)}</b>`;
   const lw=last(p.water);
   const dg=p.diag;
@@ -1134,12 +1197,12 @@ function openPlant(id,keepPhoto){
   <div class="body">
     <h2>${esc(p.name)}</h2>
     <p class="sub">${esc(spName(p.sp))}・${PHASE[g][m]}・${SP[p.sp].min}℃以上</p>
-    <div class="stats"><div><small>次の水</small>${wTxt}</div><div><small>次の液肥</small>${s.f.due?`<b class="f">${s.fdays<=0?'今日':fmtS(s.f.due)}</b>`:'<b class="mut">休み</b>'}</div><div><small>前回の水</small><b>${lw?fmtS(lw):'—'}</b></div></div>
+    <div class="stats"><div><small>次の水</small>${wTxt}</div><div><small>次の${fzName()}</small>${s.f.due?`<b class="f">${s.fdays<=0?'今日':fmtS(s.f.due)}</b>`:`<b class="mut">${fzType()==='none'?'なし':'休み'}</b>`}</div><div><small>前回の水</small><b>${lw?fmtS(lw):'—'}</b></div></div>
     <p class="hint">${TIP[g][env()][m]}</p>
 
     <div class="sec"><p class="label">記録</p>
     <input type="date" id="r-date" value="${TODAY}" max="${TODAY}" class="input" aria-label="記録する日">
-    <div class="recbtns"><button class="btn water" data-rec="water">水やり</button><button class="btn fert" data-rec="fert">液肥</button><button class="btn" data-rec="repot">植え替え</button></div></div>
+    <div class="recbtns"${fzType()==='none'?' style="grid-template-columns:1fr 1fr"':''}><button class="btn water" data-rec="water">水やり</button>${fzType()==='none'?'':fzType()==='mix'?'<button class="btn fert" data-rec="both">水＋液肥</button>':`<button class="btn fert" data-rec="fert">${fzName()}</button>`}<button class="btn" data-rec="repot">植え替え</button></div></div>
 
     <div class="sec"><p class="label">写真</p>
       ${photos.length>1?`<div class="photos">${photos.slice(0,10).map(x=>`<button data-ph="${esc(x.id||x.url)}" class="${ph&&(x.id||x.url)===(ph.id||ph.url)?'on':''}" aria-label="${fmt(x.date)}の写真"><img src="${esc(photoUrl(x))}" alt="" loading="lazy"></button>`).join('')}</div>`:''}
@@ -1242,7 +1305,7 @@ document.addEventListener('click',e=>{
     if(nx.settings.wxLoc&&!locOk(String(nx.settings.wxLoc.key||'')))delete nx.settings.wxLoc;
     if(nx.wxlog&&!locOk(String(nx.wxlog.key||'')))delete nx.wxlog;
     nx.plants.forEach(p=>{p.photos=(p.photos||[]).filter(x=>x&&photoUrl(x))});
-    state=nx;fix();applyTheme();wx=null;wxSave();save();if(mcp)wxConnect();
+    state=nx;sd={};fix();applyTheme();wx=null;wxSave();save();if(mcp)wxConnect();
     return toast(`${state.plants.length}株を取り込みました`)}
   if(t.id==='wxgo')return wxSearch($('#wxq').value.trim());
   if(t.dataset.loc){state.settings.wxLoc={key:t.dataset.loc,name:t.dataset.locname||t.textContent};wx=null;wxSave();save();toast(`天気の地点：${state.settings.wxLoc.name}`);return wxConnect()}
@@ -1264,12 +1327,14 @@ document.addEventListener('click',e=>{
     if(act==='water'||act==='both')fx={id:p.id,cls:'fresh'};
     if(act==='snooze')fx={id:p.id,cls:'nope'};
     if(act==='water'){rec(p,'water',TODAY);toast(`${p.name}：水やりを記録`,undo)}
-    if(act==='both'){rec(p,'water',TODAY);rec(p,'fert',TODAY);toast(`${p.name}：水やり＋液肥を記録`,undo)}
+    if(act==='both'){rec(p,'water',TODAY);rec(p,'fert',TODAY);toast(`${p.name}：水やり＋${fzName()}を記録`,undo)}
+    if(act==='fert'){rec(p,'fert',TODAY);toast(`${p.name}：${fzName()}を記録`,undo)}
     if(act==='snooze'){p.snooze=add(TODAY,2);p.wet=p.wet||[];if(!p.wet.includes(TODAY))p.wet.push(TODAY);toast('湿ってた、と記録。2日後にまた出します',undo)}
     return save()}
   if(t.dataset.cal){const[y,m]=calMonth.split('-').map(Number);calMonth=key(new Date(y,m-1+Number(t.dataset.cal),1)).slice(0,7);return render()}
   if(t.dataset.day){calSel=t.dataset.day;calMonth=calSel.slice(0,7);return render()}
-  if(t.dataset.env){state.settings.env=t.dataset.env;return save()}
+  if(t.dataset.sk)return sSet(t.dataset.sk,t.dataset.sv);
+  if(t.id==='applySched')return applySched();
   if(t.dataset.color){if((state.settings.color||'sky')!==t.dataset.color)setTheme({color:t.dataset.color},e);return}
   if(t.dataset.mode){if((state.settings.mode||'auto')!==t.dataset.mode)setTheme({mode:t.dataset.mode},e);return}
   if(t.id==='ics')return exportIcs();
@@ -1282,7 +1347,7 @@ document.addEventListener('click',e=>{
     state.plants.push(p);closeSheet();save();toast(`${name}を追加しました`);return}
   const pid=$('#sheetRoot').dataset.pid,p=state.plants.find(x=>x.id===pid);
   if(!p)return;
-  if(t.dataset.rec){const d=$('#r-date').value||TODAY;rec(p,t.dataset.rec,d);save();openPlant(pid,true);return toast({water:'水やり',fert:'液肥',repot:'植え替え'}[t.dataset.rec]+'を記録')}
+  if(t.dataset.rec){const d=$('#r-date').value||TODAY;if(t.dataset.rec==='both'){rec(p,'water',d);rec(p,'fert',d)}else rec(p,t.dataset.rec,d);save();openPlant(pid,true);return toast({water:'水やり',fert:fzName(),both:'水やり＋液肥',repot:'植え替え'}[t.dataset.rec]+'を記録')}
   if(t.dataset.del){const[k,d]=t.dataset.del.split('|');p[k]=(p[k]||[]).filter(x=>x!==d);save();return openPlant(pid,true)}
   if(t.dataset.epot){p.pot=t.dataset.epot;save();return openPlant(pid,true)}
   if(t.dataset.esp){p.sp=t.dataset.esp;save();return openPlant(pid,true)}
@@ -1351,9 +1416,10 @@ async function exportIcs(){
   const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//mizuyomi//JA','CALSCALE:GREGORIAN','X-WR-CALNAME:みずどき'];
   Object.keys(byDay).sort().forEach(d=>{
     const {w,f}=byDay[d];const ymd=d.replace(/-/g,'');
-    const title=clean((w.length?'水やり：'+w.join('、'):'')+(f.length?(w.length?' ／ ':'')+'液肥：'+f.join('、'):''));
+    const mix=fzType()==='mix',wo=mix?w.filter(x=>!f.includes(x)):w;
+    const title=clean([wo.length&&'水やり：'+wo.join('、'),f.length&&(mix?'水＋液肥：':fzName()+'：')+f.join('、')].filter(Boolean).join(' ／ '));
     L.push('BEGIN:VEVENT',`UID:${ymd}@mizuyomi`,`DTSTAMP:${stamp}`,`DTSTART;VALUE=DATE:${ymd}`,`DTEND;VALUE=DATE:${add(d,1).replace(/-/g,'')}`,
-      `SUMMARY:${title}`,'DESCRIPTION:土が乾いているか確かめてから。液肥は水やりのついでに。',
+      `SUMMARY:${title}`,'DESCRIPTION:土が乾いているか確かめてから。'+(fzType()==='mix'&&f.length?'液肥は水に混ぜて。':''),
       'BEGIN:VALARM','ACTION:DISPLAY',`DESCRIPTION:${title}`,`TRIGGER:PT${h}H`,'END:VALARM','END:VEVENT');
   });
   L.push('END:VCALENDAR');
@@ -1524,7 +1590,7 @@ document.addEventListener('visibilitychange',()=>{
 });
 addEventListener('online',()=>{if(!wxOn()||wx.err)wxConnect()});
 // 新しい版を上げたら、ホーム画面のアプリを開き直さなくても入れ替わるように（開いたとき・戻ってきたときに確かめる）
-const BUILD='20261128184356';
+const BUILD='20261201083246';
 async function checkUpdate(){
   try{
     const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;
