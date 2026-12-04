@@ -536,6 +536,15 @@ body{margin:0;bottom:auto;height:var(--app-h,100%)}
 :root.photo .row,:root.photo .ev{background:var(--glass-c);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
 :root.photo .calcard,:root.photo .setcard,:root.photo .gcard,:root.photo .wx{background:var(--glass-l);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
 @media (prefers-reduced-motion:reduce){#sky i,#sky::after{transition:none}}
+/* ===== v31：参考画像のように、写真はくっきり（膜なし）・ガラスは色をほぼ足さない強いぼかし ===== */
+:root{--scrim:0%;--tint:18%}
+:root.night{--scrim:0%;--tint:42%}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--scrim:8%;--tint:26%}:root:not([data-theme="light"]).night{--scrim:0%;--tint:22%}}
+:root[data-theme="dark"]{--scrim:8%;--tint:26%}:root[data-theme="dark"].night{--scrim:0%;--tint:22%}
+:root.photo{--glass:color-mix(in srgb,var(--md-sys-color-surface) var(--tint),transparent);--glass-c:var(--glass);--glass-l:var(--glass);--blur:blur(34px) saturate(1.15)}
+/* 写真の上にじかに乗る文字は白（参考画像の白文字）。雲の白でも読めるよう、ごく薄いにじみだけ */
+:root.photo .hero .big,:root.photo .hero .big small,:root.photo .hero .cap,:root.photo .hero .cap b,:root.photo .label,:root.photo .calhead .m,:root.photo .calhead .y,:root.photo .legend,:root.photo .wpeek{color:#fff;text-shadow:0 0 18px rgba(0,30,70,.28)}
+:root.photo .wpeek .wchip{background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
 </style>
 
 <div id="sky" aria-hidden="true"></div>
@@ -1633,7 +1642,7 @@ document.addEventListener('visibilitychange',()=>{
 });
 addEventListener('online',()=>{if(!wxOn()||wx.err)wxConnect()});
 // 新しい版を上げたら、ホーム画面のアプリを開き直さなくても入れ替わるように（開いたとき・戻ってきたときに確かめる）
-const BUILD='20261204223657';
+const BUILD='20261204230644';
 async function checkUpdate(){
   try{
     const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;
