@@ -1098,7 +1098,13 @@ function setSky(){
   const img=new Image();img.onload=()=>{if(skyK!==k)return;
     const L=document.createElement('i');L.style.backgroundImage=`url("${img.src}")`;el.appendChild(L);
     document.documentElement.classList.add('photo');
-    document.documentElement.style.background=`#000 url("${img.src}") center top/max(100vw,calc(var(--skyh) * 2 / 3)) auto no-repeat`;
+    // iPhoneのホーム画面版は画面の下端を背景の色一色で塗るので、写真のいちばん下の色をそこに使う
+    let edge='#000';try{const c=document.createElement('canvas');c.width=16;c.height=4;const x=c.getContext('2d');
+      const sh=el.offsetHeight||innerHeight,rh=Math.max(innerWidth,sh*2/3)*1.5,fr=Math.min(.97,innerHeight/rh);
+      x.drawImage(img,0,img.naturalHeight*fr,img.naturalWidth,img.naturalHeight*.03,0,0,16,4);
+      const d=x.getImageData(0,0,16,4).data;let r=0,g=0,b=0;for(let i=0;i<d.length;i+=4){r+=d[i];g+=d[i+1];b+=d[i+2]}
+      const n=d.length/4;edge=`rgb(${r/n|0},${g/n|0},${b/n|0})`}catch(e){}
+    document.documentElement.style.background=`${edge} url("${img.src}") center top/max(100vw,calc(var(--skyh) * 2 / 3)) auto no-repeat`;
     requestAnimationFrame(()=>requestAnimationFrame(()=>L.classList.add('on')));
     setTimeout(()=>[...el.querySelectorAll('i')].filter(x=>x!==L).forEach(x=>x.remove()),reduceMo()?0:700)};
   img.onerror=()=>{if(skyK===k)skyK=''};
@@ -1662,7 +1668,7 @@ document.addEventListener('visibilitychange',()=>{
 });
 addEventListener('online',()=>{if(!wxOn()||wx.err)wxConnect()});
 // 新しい版を上げたら、ホーム画面のアプリを開き直さなくても入れ替わるように（開いたとき・戻ってきたときに確かめる）
-const BUILD='20261205123426';
+const BUILD='20261205123626';
 async function checkUpdate(){
   try{
     const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;
