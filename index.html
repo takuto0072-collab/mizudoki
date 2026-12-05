@@ -558,6 +558,10 @@ html{background:var(--bg)}
 :root.photo #scroller{bottom:calc(72px + env(safe-area-inset-bottom,0px))}
 :root.photo .wrap{padding-bottom:16px}
 :root.photo .empty h2,:root.photo .empty .btn.text{color:#fff;text-shadow:0 0 18px rgba(0,30,70,.28)}
+/* ホーム画面版では画面の下端が本体の高さより下にあるので、空をその先まで伸ばす */
+#sky{height:calc(100lvh + env(safe-area-inset-top,0px) + env(safe-area-inset-bottom,0px) + 120px)}
+:root.photo,:root.photo body{background:transparent}
+:root.photo{background:#000}
 </style>
 
 <div id="sky" aria-hidden="true"></div>
@@ -1092,6 +1096,7 @@ function setSky(){
   const img=new Image();img.onload=()=>{if(skyK!==k)return;
     const L=document.createElement('i');L.style.backgroundImage=`url("${img.src}")`;el.appendChild(L);
     document.documentElement.classList.add('photo');
+    document.documentElement.style.background=`#000 url("${img.src}") center/cover no-repeat`;
     requestAnimationFrame(()=>requestAnimationFrame(()=>L.classList.add('on')));
     setTimeout(()=>[...el.querySelectorAll('i')].filter(x=>x!==L).forEach(x=>x.remove()),reduceMo()?0:700)};
   img.onerror=()=>{if(skyK===k)skyK=''};
@@ -1655,7 +1660,7 @@ document.addEventListener('visibilitychange',()=>{
 });
 addEventListener('online',()=>{if(!wxOn()||wx.err)wxConnect()});
 // 新しい版を上げたら、ホーム画面のアプリを開き直さなくても入れ替わるように（開いたとき・戻ってきたときに確かめる）
-const BUILD='20261205122701';
+const BUILD='20261205123235';
 async function checkUpdate(){
   try{
     const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;
