@@ -564,6 +564,8 @@ html{background:var(--bg)}
 #sky i{background-position:center top;background-size:max(100vw,calc(var(--skyh) * 2 / 3)) auto}
 :root.photo,:root.photo body{background:transparent}
 :root.photo{background:#000}
+/* ホーム画面版：iPhoneが塗る下端の一色の帯へ、写真の下のほうをなめらかにつなぐ */
+@media (display-mode:standalone){#sky::before{content:"";position:absolute;left:0;right:0;z-index:1;top:calc(var(--app-h,100vh) - 150px);height:400px;background:linear-gradient(transparent,var(--edge,transparent) 150px);transition:background .6s linear}}
 </style>
 
 <div id="sky" aria-hidden="true"></div>
@@ -1100,10 +1102,11 @@ function setSky(){
     document.documentElement.classList.add('photo');
     // iPhoneのホーム画面版は画面の下端を背景の色一色で塗るので、写真のいちばん下の色をそこに使う
     let edge='#000';try{const c=document.createElement('canvas');c.width=16;c.height=4;const x=c.getContext('2d');
-      const sh=el.offsetHeight||innerHeight,rh=Math.max(innerWidth,sh*2/3)*1.5,fr=Math.min(.97,innerHeight/rh);
+      const sh=el.offsetHeight||innerHeight,rh=Math.max(innerWidth,sh*2/3)*1.5,fr=Math.min(.97,innerHeight/rh);/* 下端のあたりの色 */
       x.drawImage(img,0,img.naturalHeight*fr,img.naturalWidth,img.naturalHeight*.03,0,0,16,4);
       const d=x.getImageData(0,0,16,4).data;let r=0,g=0,b=0;for(let i=0;i<d.length;i+=4){r+=d[i];g+=d[i+1];b+=d[i+2]}
       const n=d.length/4;edge=`rgb(${r/n|0},${g/n|0},${b/n|0})`}catch(e){}
+    document.documentElement.style.setProperty('--edge',edge);
     document.documentElement.style.background=`${edge} url("${img.src}") center top/max(100vw,calc(var(--skyh) * 2 / 3)) auto no-repeat`;
     requestAnimationFrame(()=>requestAnimationFrame(()=>L.classList.add('on')));
     setTimeout(()=>[...el.querySelectorAll('i')].filter(x=>x!==L).forEach(x=>x.remove()),reduceMo()?0:700)};
@@ -1668,7 +1671,7 @@ document.addEventListener('visibilitychange',()=>{
 });
 addEventListener('online',()=>{if(!wxOn()||wx.err)wxConnect()});
 // 新しい版を上げたら、ホーム画面のアプリを開き直さなくても入れ替わるように（開いたとき・戻ってきたときに確かめる）
-const BUILD='20261205123626';
+const BUILD='20261205123802';
 async function checkUpdate(){
   try{
     const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;
