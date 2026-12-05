@@ -554,8 +554,10 @@ html{background:var(--bg)}
 :root.photo .tabbar button[aria-selected="true"] svg{color:var(--md-sys-color-on-secondary-container)}
 :root.photo .tabbar svg{filter:drop-shadow(0 0 6px rgba(0,30,70,.25))}
 :root.photo .tabbar button[aria-selected="true"] svg{filter:none}
-/* 帯がない分、下のタブに重なる手前で中身をふっと消す */
-:root.photo #scroller{-webkit-mask-image:linear-gradient(transparent 0,#000 14px,#000 calc(100% - 72px - env(safe-area-inset-bottom,0px) - 36px),transparent calc(100% - 72px - env(safe-area-inset-bottom,0px) - 6px));mask-image:linear-gradient(transparent 0,#000 14px,#000 calc(100% - 72px - env(safe-area-inset-bottom,0px) - 36px),transparent calc(100% - 72px - env(safe-area-inset-bottom,0px) - 6px))}
+/* 帯がない分、中身は下のタブの上で終わらせる（マスクで消すとiPhoneのすりガラスが効かなくなるので使わない） */
+:root.photo #scroller{bottom:calc(72px + env(safe-area-inset-bottom,0px))}
+:root.photo .wrap{padding-bottom:16px}
+:root.photo .empty h2,:root.photo .empty .btn.text{color:#fff;text-shadow:0 0 18px rgba(0,30,70,.28)}
 </style>
 
 <div id="sky" aria-hidden="true"></div>
@@ -1653,7 +1655,7 @@ document.addEventListener('visibilitychange',()=>{
 });
 addEventListener('online',()=>{if(!wxOn()||wx.err)wxConnect()});
 // 新しい版を上げたら、ホーム画面のアプリを開き直さなくても入れ替わるように（開いたとき・戻ってきたときに確かめる）
-const BUILD='20261205122050';
+const BUILD='20261205122701';
 async function checkUpdate(){
   try{
     const r=await fetch('version.txt?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;
